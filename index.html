@@ -14,7 +14,6 @@
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
-      --accent-dark: #0284c7;
       --ok: #22c55e;
       --warn: #f59e0b;
       --err: #ef4444;
@@ -29,7 +28,7 @@
       min-height: 100vh;
       padding: 16px;
     }
-    .container { max-width: 760px; margin: 0 auto; }
+    .container { max-width: 820px; margin: 0 auto; }
     .hidden { display: none !important; }
     .card {
       background: var(--card);
@@ -39,16 +38,25 @@
       margin-bottom: 14px;
       box-shadow: 0 8px 24px rgba(0,0,0,0.25);
     }
+    .subcard {
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 12px;
+    }
     h1, h2, h3 { margin: 0 0 12px; }
     h1 { font-size: 22px; }
     h2 { font-size: 18px; }
+    h3 { font-size: 15px; color: var(--accent); }
     .muted { color: var(--muted); font-size: 13px; }
     .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-    .between { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .between { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
     label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 5px; }
     input, select, textarea {
       width: 100%;
-      padding: 12px;
+      padding: 11px 12px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: #0b1220;
@@ -58,8 +66,8 @@
     button {
       border: none;
       border-radius: 10px;
-      padding: 12px 16px;
-      font-size: 15px;
+      padding: 11px 15px;
+      font-size: 14px;
       font-weight: 600;
       cursor: pointer;
       background: var(--accent);
@@ -105,16 +113,16 @@
     }
     .tab.active { background: var(--accent); color: #082f49; border-color: var(--accent); }
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); }
     th { color: var(--muted); font-weight: 600; font-size: 12px; }
-    .diag-box {
-      margin-top: 10px;
-      padding: 10px;
-      border-radius: 10px;
-      background: #0b1220;
-      border: 1px dashed var(--border);
-      font-size: 12px;
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      background: var(--card-2);
       color: var(--muted);
+      border: 1px solid var(--border);
     }
   </style>
 </head>
@@ -142,12 +150,12 @@
 
         <div class="row" style="margin-top: 14px;">
           <button id="loginBtn" type="submit" style="flex:1;">Войти</button>
-          <button id="diagBtn" type="button" class="secondary">Проверить связь с БД</button>
+          <button id="diagBtn" type="button" class="secondary">Проверить связь</button>
         </div>
       </form>
 
       <div id="loginAlert" class="alert hidden"></div>
-      <div id="diagResult" class="diag-box hidden"></div>
+      <div id="diagResult" class="alert info hidden"></div>
     </div>
 
     <!-- РАБОЧИЙ ЭКРАН -->
@@ -165,58 +173,212 @@
 
       <div id="appAlert" class="alert hidden"></div>
 
-      <div class="tabs">
+      <div class="tabs" id="tabsBar">
         <button class="tab active" data-tab="stock">Остатки</button>
         <button class="tab" data-tab="income">Приход</button>
         <button class="tab" data-tab="batch">Замес</button>
         <button class="tab" data-tab="shipment">Отгрузка</button>
+        <button class="tab" data-tab="builder">Позиции и рецепты</button>
         <button class="tab" data-tab="history">История</button>
       </div>
 
+      <!-- ОСТАТКИ -->
       <div id="tab-stock" class="card">
         <h2>Текущие остатки</h2>
         <div id="stockTableWrap" class="muted">Загрузка данных...</div>
+        <h3 style="margin-top:18px;">Сырьё и ингредиенты (stock_items)</h3>
+        <div id="rawStockWrap" class="muted">Загрузка сырья...</div>
       </div>
 
+      <!-- ПРИХОД -->
       <div id="tab-income" class="card hidden">
         <h2>Приход на склад</h2>
         <form id="incomeForm">
+          <label for="incomeTargetType">Куда добавляем приход</label>
+          <select id="incomeTargetType">
+            <option value="catalog">Позиция каталога (готовая / фасовка)</option>
+            <option value="raw">Ингредиент / сырьё (stock_items)</option>
+          </select>
+
           <label for="incomeItem">Позиция</label>
           <select id="incomeItem" required></select>
+
           <label for="incomeQty">Количество</label>
           <input id="incomeQty" type="number" step="0.01" min="0.01" required />
+
           <label for="incomeNote">Комментарий</label>
           <input id="incomeNote" type="text" placeholder="Поставщик / партия" />
-          <button type="submit" style="margin-top:12px; width:100%;">Провести приход</button>
+
+          <button type="submit" style="margin-top:14px; width:100%;">Провести приход</button>
         </form>
       </div>
 
+      <!-- ЗАМЕС -->
       <div id="tab-batch" class="card hidden">
         <h2>Замес по рецепту</h2>
         <form id="batchForm">
           <label for="batchRecipe">Рецепт</label>
           <select id="batchRecipe" required></select>
-          <label for="batchCount">Количество замесов</label>
+
+          <div id="recipePreviewBox" class="subcard muted">Выберите рецепт, чтобы увидеть состав и граммовки.</div>
+
+          <label for="batchOutputCatalog">Какую позицию каталога пополнить при замесе (необязательно)</label>
+          <select id="batchOutputCatalog"></select>
+
+          <label for="batchCount">Количество замесов (порций/циклов)</label>
           <input id="batchCount" type="number" step="0.01" min="0.01" value="1" required />
+
           <label for="batchNote">Комментарий</label>
           <input id="batchNote" type="text" placeholder="Смена / примечание" />
-          <button type="submit" style="margin-top:12px; width:100%;">Выполнить замес</button>
+
+          <button type="submit" style="margin-top:14px; width:100%;">Выполнить замес</button>
         </form>
       </div>
 
+      <!-- ОТГРУЗКА -->
       <div id="tab-shipment" class="card hidden">
         <h2>Отгрузка / списание</h2>
         <form id="shipmentForm">
-          <label for="shipItem">Позиция</label>
+          <label for="shipItem">Позиция каталога</label>
           <select id="shipItem" required></select>
+
           <label for="shipQty">Количество</label>
           <input id="shipQty" type="number" step="0.01" min="0.01" required />
+
           <label for="shipNote">Клиент / причина</label>
           <input id="shipNote" type="text" placeholder="Кому отгружено или причина" />
-          <button type="submit" style="margin-top:12px; width:100%;">Провести отгрузку</button>
+
+          <button type="submit" style="margin-top:14px; width:100%;">Провести отгрузку</button>
         </form>
       </div>
 
+      <!-- САМОСТОЯТЕЛЬНОЕ ДОБАВЛЕНИЕ ПОЗИЦИЙ И РЕЦЕПТОВ -->
+      <div id="tab-builder" class="card hidden">
+        <h2>Самостоятельное добавление позиций и рецептов</h2>
+        <div class="muted">Сотрудники могут сами заводить позиции, ингредиенты, создавать рецепты и задавать граммовки.</div>
+
+        <div class="grid-2">
+          <!-- Новая позиция в каталог -->
+          <div class="subcard">
+            <h3>1. Новая позиция в каталог</h3>
+            <form id="newCatalogForm">
+              <label for="catSection">Раздел</label>
+              <input id="catSection" type="text" list="sectionSuggestions" placeholder="Например: Маджуны" required />
+              <datalist id="sectionSuggestions">
+                <option value="Программы"></option>
+                <option value="Травяные матчи / Сорбент"></option>
+                <option value="Микроэлементный комплекс"></option>
+                <option value="Мацераты"></option>
+                <option value="Маджуны"></option>
+                <option value="Трансдермальные"></option>
+                <option value="Дополнительно"></option>
+              </datalist>
+
+              <label for="catName">Название позиции</label>
+              <input id="catName" type="text" placeholder="Например: Gule Gule" required />
+
+              <label for="catPackLabel">Фасовка (подпись)</label>
+              <input id="catPackLabel" type="text" placeholder="Например: 200 gr или 100 ml" />
+
+              <div class="row">
+                <div style="flex:1;">
+                  <label for="catPackVal">Объём/вес фасовки</label>
+                  <input id="catPackVal" type="number" step="0.01" min="0" value="1" />
+                </div>
+                <div style="flex:1;">
+                  <label for="catPackUnit">Ед. изм.</label>
+                  <select id="catPackUnit">
+                    <option value="gr">gr</option>
+                    <option value="ml">ml</option>
+                    <option value="шт">шт</option>
+                  </select>
+                </div>
+              </div>
+
+              <label for="catStock">Начальный остаток</label>
+              <input id="catStock" type="number" step="0.01" min="0" value="0" />
+
+              <button type="submit" style="margin-top:12px; width:100%;">Добавить позицию</button>
+            </form>
+          </div>
+
+          <!-- Новый ингредиент / сырьё -->
+          <div class="subcard">
+            <h3>2. Новый ингредиент / сырьё</h3>
+            <form id="newRawForm">
+              <label for="rawName">Название ингредиента (трава, масло, основа)</label>
+              <input id="rawName" type="text" placeholder="Например: Мёд горный / Матча" required />
+
+              <div class="row">
+                <div style="flex:1;">
+                  <label for="rawQty">Начальный остаток</label>
+                  <input id="rawQty" type="number" step="0.01" min="0" value="0" required />
+                </div>
+                <div style="flex:1;">
+                  <label for="rawUnit">Ед. изм.</label>
+                  <select id="rawUnit">
+                    <option value="gr">gr</option>
+                    <option value="ml">ml</option>
+                    <option value="шт">шт</option>
+                  </select>
+                </div>
+              </div>
+
+              <label for="rawMin">Мин. порог остатка</label>
+              <input id="rawMin" type="number" step="0.01" min="0" value="0" />
+
+              <button type="submit" style="margin-top:12px; width:100%;">Добавить ингредиент</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Создание рецепта -->
+        <div class="subcard">
+          <h3>3. Новый рецепт</h3>
+          <form id="newRecipeForm">
+            <label for="recName">Название рецепта</label>
+            <input id="recName" type="text" placeholder="Например: Замес Gule Gule 200 gr" required />
+
+            <label for="recNotes">Примечание / технология</label>
+            <input id="recNotes" type="text" placeholder="Кратко как делать замес" />
+
+            <button type="submit" style="margin-top:12px;">Создать рецепт</button>
+          </form>
+        </div>
+
+        <!-- Добавление граммовок в рецепт -->
+        <div class="subcard">
+          <h3>4. Добавить ингредиент и граммовку в рецепт</h3>
+          <form id="addRecipeItemForm">
+            <label for="riRecipe">Выберите рецепт</label>
+            <select id="riRecipe" required></select>
+
+            <label for="riIngredient">Ингредиент со склада (stock_items)</label>
+            <select id="riIngredient" required></select>
+
+            <div class="row">
+              <div style="flex:1;">
+                <label for="riAmount">Граммовка / количество на 1 замес</label>
+                <input id="riAmount" type="number" step="0.01" min="0.01" required />
+              </div>
+              <div style="flex:1;">
+                <label for="riUnit">Ед. изм.</label>
+                <select id="riUnit">
+                  <option value="gr">gr</option>
+                  <option value="ml">ml</option>
+                  <option value="шт">шт</option>
+                </select>
+              </div>
+            </div>
+
+            <button type="submit" style="margin-top:12px; width:100%;">Сохранить граммовку в рецепт</button>
+          </form>
+
+          <div id="recipesListWrap" style="margin-top:14px;"></div>
+        </div>
+      </div>
+
+      <!-- ИСТОРИЯ -->
       <div id="tab-history" class="card hidden">
         <h2>Последние операции</h2>
         <div id="historyWrap" class="muted">Нет данных</div>
@@ -227,17 +389,18 @@
   <script>
     const SUPABASE_URL = "https://gttzbijgmanuciqrlzjz.supabase.co";
     const SUPABASE_KEY = "sb_publishable_LJn5Cof_IIIZJAHHR_NHrQ_zkn_UZr3";
-    const SESSION_KEY = "sklad_zamesy_session_v2";
+    const SESSION_KEY = "sklad_zamesy_session_v3";
 
     let currentUser = null;
-    let itemsCache = [];
+    let catalogCache = [];
+    let rawCache = [];
     let recipesCache = [];
+    let recipeItemsCache = [];
 
     const $ = (id) => document.getElementById(id);
 
     function setNetStatus(state, text) {
-      const dot = $("netDot");
-      dot.className = "dot " + (state || "");
+      $("netDot").className = "dot " + (state || "");
       $("netText").textContent = text;
     }
 
@@ -261,42 +424,26 @@
         "Accept": "application/json"
       }, options.headers || {});
 
-      let resp;
-      try {
-        resp = await fetch(url, {
-          method: options.method || "GET",
-          headers,
-          body: options.body ? JSON.stringify(options.body) : undefined,
-          cache: "no-store"
-        });
-      } catch (networkErr) {
-        setNetStatus("err", "сеть / блок");
-        const detail = networkErr && networkErr.message ? networkErr.message : String(networkErr);
-        throw new Error(
-          "Сетевой сбой при обращении к Supabase (fetch не дошёл до сервера).\n" +
-          "Адрес: " + url + "\n" +
-          "Причина браузера: " + detail + "\n" +
-          "Проверьте интернет, VPN/прокси или блокировку домена supabase.co."
-        );
-      }
+      const resp = await fetch(url, {
+        method: options.method || "GET",
+        headers,
+        body: options.body ? JSON.stringify(options.body) : undefined,
+        cache: "no-store"
+      });
 
       const rawText = await resp.text();
       let data = null;
       try { data = rawText ? JSON.parse(rawText) : null; } catch (_) { data = rawText; }
 
       if (!resp.ok) {
-        setNetStatus("warn", "ответ БД " + resp.status);
-        const serverMsg = (data && (data.message || data.error_description || data.hint || data.details))
+        setNetStatus("warn", "БД " + resp.status);
+        const detail = (data && (data.message || data.details || data.hint))
           ? [data.message, data.details, data.hint].filter(Boolean).join(" | ")
-          : (typeof data === "string" && data ? data.slice(0, 300) : "Пустой ответ сервера");
-        throw new Error(
-          "Сервер Supabase ответил ошибкой HTTP " + resp.status + " (связь с сервером ЕСТЬ!).\n" +
-          "Запрос: " + path + "\n" +
-          "Ответ базы: " + serverMsg
-        );
+          : (typeof data === "string" ? data.slice(0, 250) : "Ошибка ответа БД");
+        throw new Error(`HTTP ${resp.status}: ${detail}`);
       }
 
-      setNetStatus("ok", "подключено");
+      setNetStatus("ok", "онлайн");
       return data;
     }
 
@@ -307,34 +454,17 @@
       });
     }
 
-    async function runDiagnostics() {
+    $("diagBtn").addEventListener("click", async () => {
       const box = $("diagResult");
       box.classList.remove("hidden");
-      box.textContent = "Проверка связи с " + SUPABASE_URL + "...";
+      box.textContent = "Проверяю связь с базой...";
       try {
-        const res = await fetch(SUPABASE_URL + "/rest/v1/", {
-          method: "GET",
-          headers: {
-            "apikey": SUPABASE_KEY,
-            "Authorization": "Bearer " + SUPABASE_KEY
-          },
-          cache: "no-store"
-        });
-        const txt = await res.text();
-        setNetStatus(res.ok ? "ok" : "warn", "HTTP " + res.status);
-        box.textContent =
-          "1. Доступность сервера Supabase: ДА (HTTP " + res.status + ").\n" +
-          "2. Проект: " + SUPABASE_URL + "\n" +
-          "3. Ответ API: " + (txt ? txt.slice(0, 180) : "OK");
+        await sbFetch("/rest/v1/catalog_items?select=id&limit=1");
+        box.textContent = "Связь с Supabase есть, таблица catalog_items доступна.";
       } catch (e) {
-        setNetStatus("err", "нет связи");
-        box.textContent =
-          "1. Доступность сервера Supabase: НЕТ (запрос заблокирован или нет сети).\n" +
-          "2. Ошибка браузера: " + (e.message || e);
+        box.textContent = "Ошибка проверки: " + (e.message || e);
       }
-    }
-
-    $("diagBtn").addEventListener("click", runDiagnostics);
+    });
 
     $("loginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -352,33 +482,79 @@
           p_login: login,
           p_password: password
         });
-
-        const userRow = Array.isArray(res) ? res[0] : res;
-        if (!userRow || !userRow.id) {
-          throw new Error("Неверный логин или пароль (функция verify_user_login вернула пустой результат).");
+        const row = Array.isArray(res) ? res[0] : res;
+        if (!row || !row.id) {
+          throw new Error("Неверный логин или пароль.");
         }
 
         currentUser = {
-          id: userRow.id,
-          login: userRow.login || login,
-          role: userRow.role || "worker",
-          display_name: userRow.display_name || userRow.login || login
+          id: row.id,
+          login: row.login || login,
+          role: row.role || "worker",
+          display_name: row.display_name || row.login || login
         };
         try { localStorage.setItem(SESSION_KEY, JSON.stringify(currentUser)); } catch (_) {}
         enterApp();
       } catch (err) {
-        showAlert("loginAlert", "err", "Не удалось выполнить вход.\n" + (err.message || err));
+        showAlert("loginAlert", "err", "Не удалось войти: " + (err.message || err));
       } finally {
         btn.disabled = false;
         btn.textContent = "Войти";
       }
     });
 
+    function getRoleGroup() {
+      const r = String((currentUser && currentUser.role) || "").toLowerCase();
+      const l = String((currentUser && currentUser.login) || "").toLowerCase();
+      if (l.includes("owner") || r.includes("owner") || r.includes("admin")) return "owner";
+      if (l.includes("klad") || r.includes("klad") || r.includes("stock") || r.includes("store")) return "stock";
+      if (l.includes("zames") || r.includes("zames") || r.includes("mixer") || r.includes("tech")) return "mixer";
+      return "owner";
+    }
+
+    function applyRoleTabs() {
+      const group = getRoleGroup();
+      const allowedByGroup = {
+        owner: ["stock", "income", "batch", "shipment", "builder", "history"],
+        mixer: ["batch", "builder", "stock"],
+        stock: ["stock", "income", "shipment", "builder"]
+      };
+      const allowed = allowedByGroup[group] || allowedByGroup.owner;
+
+      let firstVisible = null;
+      document.querySelectorAll(".tab").forEach((btn) => {
+        const t = btn.dataset.tab;
+        const show = allowed.includes(t);
+        btn.classList.toggle("hidden", !show);
+        if (show && !firstVisible) firstVisible = t;
+      });
+
+      switchTab(firstVisible || "stock");
+    }
+
+    function switchTab(target) {
+      document.querySelectorAll(".tab").forEach((t) => {
+        t.classList.toggle("active", t.dataset.tab === target);
+      });
+      ["stock", "income", "batch", "shipment", "builder", "history"].forEach((name) => {
+        $("tab-" + name).classList.toggle("hidden", name !== target);
+      });
+    }
+
+    document.querySelectorAll(".tab").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
     function enterApp() {
       $("loginScreen").classList.add("hidden");
       $("appScreen").classList.remove("hidden");
+      const group = getRoleGroup();
+      const groupLabel = group === "owner" ? "Владелец (полный доступ)"
+        : group === "mixer" ? "Замесы и рецепты"
+        : "Склад и приёмка/отгрузка";
       $("welcomeTitle").textContent = "Склад и замесы — " + currentUser.display_name;
-      $("userRoleInfo").textContent = "Логин: " + currentUser.login + " • Роль: " + currentUser.role;
+      $("userRoleInfo").textContent = `Логин: ${currentUser.login} • Роль: ${currentUser.role} (${groupLabel})`;
+      applyRoleTabs();
       loadAllData();
     }
 
@@ -390,67 +566,161 @@
       hideAlert("loginAlert");
     });
 
-    document.querySelectorAll(".tab").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
-        btn.classList.add("active");
-        const target = btn.dataset.tab;
-        ["stock", "income", "batch", "shipment", "history"].forEach((name) => {
-          $("tab-" + name).classList.toggle("hidden", name !== target);
-        });
-      });
-    });
-
     async function loadAllData() {
       hideAlert("appAlert");
       try {
-        const [items, recipes, movements] = await Promise.all([
-          sbFetch("/rest/v1/items?select=*&order=name.asc").catch(() => []),
+        const [cat, raw, recs, recItems, movs] = await Promise.all([
+          sbFetch("/rest/v1/catalog_items?select=*&order=section.asc,product_name.asc").catch(() => []),
+          sbFetch("/rest/v1/stock_items?select=*&order=name.asc").catch(() => []),
           sbFetch("/rest/v1/recipes?select=*&order=name.asc").catch(() => []),
-          sbFetch("/rest/v1/stock_movements?select=*&order=created_at.desc&limit=30").catch(() => [])
+          sbFetch("/rest/v1/recipe_items?select=*").catch(() => []),
+          sbFetch("/rest/v1/stock_movements?select=*&order=created_at.desc&limit=40").catch(() => [])
         ]);
 
-        itemsCache = Array.isArray(items) ? items : [];
-        recipesCache = Array.isArray(recipes) ? recipes : [];
+        catalogCache = Array.isArray(cat) ? cat : [];
+        rawCache = Array.isArray(raw) ? raw : [];
+        recipesCache = Array.isArray(recs) ? recs : [];
+        recipeItemsCache = Array.isArray(recItems) ? recItems : [];
 
         renderStock();
+        renderRawStock();
         renderSelects();
-        renderHistory(Array.isArray(movements) ? movements : []);
+        renderRecipePreview();
+        renderRecipesBuilderList();
+        renderHistory(Array.isArray(movs) ? movs : []);
       } catch (err) {
-        showAlert("appAlert", "err", "Ошибка загрузки данных: " + (err.message || err));
+        showAlert("appAlert", "err", "Ошибка загрузки: " + (err.message || err));
       }
+    }
+
+    function formatCatalogTitle(it) {
+      const pack = it.pack_label ? ` (${it.pack_label})` : "";
+      const sec = it.section ? `[${it.section}] ` : "";
+      return `${sec}${it.product_name}${pack}`;
     }
 
     function renderStock() {
       const wrap = $("stockTableWrap");
-      if (!itemsCache.length) {
-        wrap.innerHTML = '<div class="muted">Список позиций пуст или таблица items недоступна.</div>';
+      if (!catalogCache.length) {
+        wrap.innerHTML = '<div class="muted">Позиций в каталоге пока нет.</div>';
         return;
       }
-      let html = "<table><thead><tr><th>Наименование</th><th>Тип</th><th>Остаток</th></tr></thead><tbody>";
-      for (const it of itemsCache) {
-        const qty = Number(it.quantity ?? it.stock ?? 0).toFixed(2);
-        const unit = it.unit || "";
-        const kind = it.type || it.category || "—";
-        html += `<tr><td>${escapeHtml(it.name || "")}</td><td>${escapeHtml(kind)}</td><td><b>${qty}</b> ${escapeHtml(unit)}</td></tr>`;
+      let html = "<table><thead><tr><th>Раздел</th><th>Позиция</th><th>Фасовка</th><th>Остаток</th></tr></thead><tbody>";
+      for (const it of catalogCache) {
+        const qty = Number(it.stock ?? 0).toFixed(2);
+        const unit = it.pack_unit || "";
+        html += `<tr>
+          <td><span class="badge">${escapeHtml(it.section || "—")}</span></td>
+          <td><b>${escapeHtml(it.product_name || "")}</b></td>
+          <td class="muted">${escapeHtml(it.pack_label || "")}</td>
+          <td><b>${qty}</b> ${escapeHtml(unit)}</td>
+        </tr>`;
       }
       html += "</tbody></table>";
       wrap.innerHTML = html;
     }
 
+    function renderRawStock() {
+      const wrap = $("rawStockWrap");
+      if (!rawCache.length) {
+        wrap.innerHTML = '<div class="muted">Ингредиенты ещё не добавлены. Их можно создать во вкладке «Позиции и рецепты».</div>';
+        return;
+      }
+      let html = "<table><thead><tr><th>Ингредиент</th><th>Остаток</th><th>Мин. порог</th></tr></thead><tbody>";
+      for (const r of rawCache) {
+        html += `<tr>
+          <td><b>${escapeHtml(r.name || "")}</b></td>
+          <td><b>${Number(r.quantity ?? 0).toFixed(2)}</b> ${escapeHtml(r.unit || "")}</td>
+          <td class="muted">${Number(r.min_threshold ?? 0).toFixed(2)} ${escapeHtml(r.unit || "")}</td>
+        </tr>`;
+      }
+      html += "</tbody></table>";
+      wrap.innerHTML = html;
+    }
+
+    function populateIncomeSelect() {
+      const type = $("incomeTargetType").value;
+      if (type === "raw") {
+        $("incomeItem").innerHTML = rawCache.length
+          ? rawCache.map((r) => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)} (${Number(r.quantity ?? 0).toFixed(2)} ${escapeHtml(r.unit || "")})</option>`).join("")
+          : '<option value="">Нет ингредиентов</option>';
+      } else {
+        $("incomeItem").innerHTML = catalogCache.length
+          ? catalogCache.map((it) => `<option value="${escapeHtml(it.id)}">${escapeHtml(formatCatalogTitle(it))} — ост. ${Number(it.stock ?? 0).toFixed(2)}</option>`).join("")
+          : '<option value="">Нет позиций</option>';
+      }
+    }
+
+    $("incomeTargetType").addEventListener("change", populateIncomeSelect);
+
     function renderSelects() {
-      const itemOpts = itemsCache.map((it) => {
-        const qty = Number(it.quantity ?? it.stock ?? 0).toFixed(2);
-        return `<option value="${escapeHtml(it.id)}">${escapeHtml(it.name)} (${qty} ${escapeHtml(it.unit || "")})</option>`;
+      populateIncomeSelect();
+
+      $("shipItem").innerHTML = catalogCache.length
+        ? catalogCache.map((it) => `<option value="${escapeHtml(it.id)}">${escapeHtml(formatCatalogTitle(it))} — ост. ${Number(it.stock ?? 0).toFixed(2)}</option>`).join("")
+        : '<option value="">Нет позиций</option>';
+
+      $("batchRecipe").innerHTML = recipesCache.length
+        ? recipesCache.map((r) => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)}</option>`).join("")
+        : '<option value="">Нет рецептов — создайте во вкладке «Позиции и рецепты»</option>';
+
+      $("batchOutputCatalog").innerHTML = '<option value="">— Не пополнять каталог автоматически —</option>' +
+        catalogCache.map((it) => `<option value="${escapeHtml(it.id)}">${escapeHtml(formatCatalogTitle(it))}</option>`).join("");
+
+      $("riRecipe").innerHTML = recipesCache.length
+        ? recipesCache.map((r) => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)}</option>`).join("")
+        : '<option value="">Сначала создайте рецепт выше</option>';
+
+      $("riIngredient").innerHTML = rawCache.length
+        ? rawCache.map((r) => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)} (${escapeHtml(r.unit || "")})</option>`).join("")
+        : '<option value="">Сначала добавьте ингредиент выше</option>';
+    }
+
+    function renderRecipePreview() {
+      const box = $("recipePreviewBox");
+      const recId = $("batchRecipe").value;
+      const mult = Math.max(0, Number($("batchCount").value) || 1);
+      if (!recId) {
+        box.textContent = "Выберите рецепт, чтобы увидеть состав и граммовки.";
+        return;
+      }
+      const rec = recipesCache.find((r) => String(r.id) === String(recId));
+      const lines = recipeItemsCache.filter((ri) => String(ri.recipe_id) === String(recId));
+      if (!lines.length) {
+        box.innerHTML = `<b>${escapeHtml(rec ? rec.name : "")}</b><div class="muted" style="margin-top:4px;">Граммовки ещё не добавлены. Добавьте их во вкладке «Позиции и рецепты».</div>`;
+        return;
+      }
+      const itemsHtml = lines.map((ri) => {
+        const ing = rawCache.find((x) => String(x.id) === String(ri.stock_item_id));
+        const need = (Number(ri.amount || 0) * mult).toFixed(2);
+        const avail = ing ? Number(ing.quantity || 0).toFixed(2) : "0.00";
+        return `<li>${escapeHtml(ing ? ing.name : ri.stock_item_id)}: <b>${need}</b> ${escapeHtml(ri.unit || (ing && ing.unit) || "")} <span class="muted">(на складе: ${avail})</span></li>`;
       }).join("");
+      box.innerHTML = `<b>Состав на ${mult} замес(а):</b><ul style="margin:6px 0 0 18px; padding:0;">${itemsHtml}</ul>`;
+    }
 
-      $("incomeItem").innerHTML = itemOpts || '<option value="">Нет позиций</option>';
-      $("shipItem").innerHTML = itemOpts || '<option value="">Нет позиций</option>';
+    $("batchRecipe").addEventListener("change", renderRecipePreview);
+    $("batchCount").addEventListener("input", renderRecipePreview);
 
-      const recOpts = recipesCache.map((r) =>
-        `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)}</option>`
-      ).join("");
-      $("batchRecipe").innerHTML = recOpts || '<option value="">Нет рецептов</option>';
+    function renderRecipesBuilderList() {
+      const wrap = $("recipesListWrap");
+      if (!recipesCache.length) {
+        wrap.innerHTML = '<div class="muted">Рецептов пока нет.</div>';
+        return;
+      }
+      wrap.innerHTML = recipesCache.map((rec) => {
+        const lines = recipeItemsCache.filter((ri) => String(ri.recipe_id) === String(rec.id));
+        const ingText = lines.length
+          ? lines.map((ri) => {
+              const ing = rawCache.find((x) => String(x.id) === String(ri.stock_item_id));
+              return `${ing ? ing.name : "ингредиент"} — ${Number(ri.amount || 0)} ${ri.unit || (ing && ing.unit) || ""}`;
+            }).join(", ")
+          : "ингредиенты пока не указаны";
+        return `<div class="subcard" style="margin-top:8px;">
+          <b>${escapeHtml(rec.name)}</b> ${rec.notes ? `<span class="muted">— ${escapeHtml(rec.notes)}</span>` : ""}
+          <div class="muted" style="margin-top:4px;">Состав: ${escapeHtml(ingText)}</div>
+        </div>`;
+      }).join("");
     }
 
     function renderHistory(rows) {
@@ -459,67 +729,278 @@
         wrap.innerHTML = '<div class="muted">Операций пока нет.</div>';
         return;
       }
-      let html = "<table><thead><tr><th>Тип</th><th>Кол-во</th><th>Комментарий</th></tr></thead><tbody>";
+      let html = "<table><thead><tr><th>Тип</th><th>Кол-во</th><th>Кто</th><th>Комментарий</th></tr></thead><tbody>";
       for (const r of rows) {
-        html += `<tr><td>${escapeHtml(r.movement_type || r.type || "операция")}</td><td>${escapeHtml(String(r.quantity ?? ""))}</td><td>${escapeHtml(r.note || r.comment || "")}</td></tr>`;
+        html += `<tr>
+          <td><b>${escapeHtml(r.movement_type || "")}</b></td>
+          <td>${escapeHtml(String(r.quantity ?? ""))}</td>
+          <td class="muted">${escapeHtml(r.actor_login || "")}</td>
+          <td>${escapeHtml(r.note || r.ingredients_used || "")}</td>
+        </tr>`;
       }
       html += "</tbody></table>";
       wrap.innerHTML = html;
     }
 
+    // Приход
     $("incomeForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       try {
-        await sbRpc("add_stock_income", {
-          p_item_id: $("incomeItem").value,
-          p_quantity: Number($("incomeQty").value),
-          p_note: $("incomeNote").value.trim(),
-          p_actor_login: currentUser.login,
-          p_actor_role: currentUser.role
-        });
+        const type = $("incomeTargetType").value;
+        const id = $("incomeItem").value;
+        const qty = Number($("incomeQty").value);
+        const note = $("incomeNote").value.trim();
+        if (!id || qty <= 0) return;
+
+        if (type === "raw") {
+          const item = rawCache.find((x) => String(x.id) === String(id));
+          const nextQty = Number(item.quantity || 0) + qty;
+          await sbFetch(`/rest/v1/stock_items?id=eq.${encodeURIComponent(id)}`, {
+            method: "PATCH",
+            body: { quantity: nextQty, updated_at: new Date().toISOString() }
+          });
+          await sbFetch("/rest/v1/stock_movements", {
+            method: "POST",
+            body: {
+              movement_type: "income_raw",
+              actor_login: currentUser.login,
+              actor_role: currentUser.role,
+              quantity: qty,
+              ingredients_used: `${item.name} (+${qty} ${item.unit || ""})`,
+              note
+            }
+          });
+        } else {
+          const item = catalogCache.find((x) => String(x.id) === String(id));
+          const nextStock = Number(item.stock || 0) + qty;
+          await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, {
+            method: "PATCH",
+            body: { stock: nextStock, updated_at: new Date().toISOString() }
+          });
+          await sbFetch("/rest/v1/stock_movements", {
+            method: "POST",
+            body: {
+              movement_type: "income",
+              actor_login: currentUser.login,
+              actor_role: currentUser.role,
+              catalog_item_id: id,
+              quantity: qty,
+              note
+            }
+          });
+        }
+
         $("incomeQty").value = "";
         $("incomeNote").value = "";
-        showAlert("appAlert", "ok", "Приход успешно записан.");
+        showAlert("appAlert", "ok", "Приход успешно проведён.");
         await loadAllData();
       } catch (err) {
-        showAlert("appAlert", "err", err.message || String(err));
+        showAlert("appAlert", "err", "Ошибка прихода: " + (err.message || err));
       }
     });
 
+    // Замес
     $("batchForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       try {
-        await sbRpc("execute_recipe_batch", {
-          p_recipe_id: $("batchRecipe").value,
-          p_batches: Number($("batchCount").value),
-          p_note: $("batchNote").value.trim(),
-          p_actor_login: currentUser.login,
-          p_actor_role: currentUser.role
+        const recId = $("batchRecipe").value;
+        const mult = Number($("batchCount").value);
+        const outCatId = $("batchOutputCatalog").value;
+        const note = $("batchNote").value.trim();
+        if (!recId || mult <= 0) return;
+
+        const rec = recipesCache.find((r) => String(r.id) === String(recId));
+        const lines = recipeItemsCache.filter((ri) => String(ri.recipe_id) === String(recId));
+        const usedSummary = [];
+
+        for (const ri of lines) {
+          const ing = rawCache.find((x) => String(x.id) === String(ri.stock_item_id));
+          const need = Number(ri.amount || 0) * mult;
+          if (ing) {
+            const nextQty = Number(ing.quantity || 0) - need;
+            await sbFetch(`/rest/v1/stock_items?id=eq.${encodeURIComponent(ing.id)}`, {
+              method: "PATCH",
+              body: { quantity: nextQty, updated_at: new Date().toISOString() }
+            });
+            usedSummary.push(`${ing.name}: -${need.toFixed(2)} ${ri.unit || ing.unit || ""}`);
+          }
+        }
+
+        if (outCatId) {
+          const catItem = catalogCache.find((c) => String(c.id) === String(outCatId));
+          if (catItem) {
+            const nextStock = Number(catItem.stock || 0) + mult;
+            await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(catItem.id)}`, {
+              method: "PATCH",
+              body: { stock: nextStock, updated_at: new Date().toISOString() }
+            });
+          }
+        }
+
+        await sbFetch("/rest/v1/stock_movements", {
+          method: "POST",
+          body: {
+            movement_type: "batch",
+            actor_login: currentUser.login,
+            actor_role: currentUser.role,
+            catalog_item_id: outCatId || null,
+            quantity: mult,
+            ingredients_used: `Рецепт «${rec ? rec.name : ""}»: ${usedSummary.join("; ")}`,
+            note
+          }
         });
+
         $("batchNote").value = "";
-        showAlert("appAlert", "ok", "Замес выполнен.");
+        showAlert("appAlert", "ok", "Замес выполнен и записан в историю.");
         await loadAllData();
       } catch (err) {
-        showAlert("appAlert", "err", err.message || String(err));
+        showAlert("appAlert", "err", "Ошибка замеса: " + (err.message || err));
       }
     });
 
+    // Отгрузка
     $("shipmentForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       try {
-        await sbRpc("add_stock_shipment", {
-          p_item_id: $("shipItem").value,
-          p_quantity: Number($("shipQty").value),
-          p_note: $("shipNote").value.trim(),
-          p_actor_login: currentUser.login,
-          p_actor_role: currentUser.role
+        const id = $("shipItem").value;
+        const qty = Number($("shipQty").value);
+        const note = $("shipNote").value.trim();
+        const item = catalogCache.find((c) => String(c.id) === String(id));
+        if (!item || qty <= 0) return;
+
+        const nextStock = Number(item.stock || 0) - qty;
+        await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, {
+          method: "PATCH",
+          body: { stock: nextStock, updated_at: new Date().toISOString() }
         });
+
+        await sbFetch("/rest/v1/stock_movements", {
+          method: "POST",
+          body: {
+            movement_type: "shipment",
+            actor_login: currentUser.login,
+            actor_role: currentUser.role,
+            catalog_item_id: id,
+            quantity: qty,
+            note
+          }
+        });
+
         $("shipQty").value = "";
         $("shipNote").value = "";
         showAlert("appAlert", "ok", "Отгрузка проведена.");
         await loadAllData();
       } catch (err) {
-        showAlert("appAlert", "err", err.message || String(err));
+        showAlert("appAlert", "err", "Ошибка отгрузки: " + (err.message || err));
+      }
+    });
+
+    // Новая позиция в каталог
+    $("newCatalogForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const section = $("catSection").value.trim();
+        const product_name = $("catName").value.trim();
+        const pack_label = $("catPackLabel").value.trim() || null;
+        const pack_value = Number($("catPackVal").value) || 1;
+        const pack_unit = $("catPackUnit").value;
+        const stock = Number($("catStock").value) || 0;
+
+        await sbFetch("/rest/v1/catalog_items", {
+          method: "POST",
+          body: {
+            section,
+            product_name,
+            pack_label,
+            pack_value,
+            pack_unit,
+            stock,
+            min_threshold: 0,
+            updated_at: new Date().toISOString()
+          }
+        });
+
+        $("catName").value = "";
+        $("catPackLabel").value = "";
+        $("catStock").value = "0";
+        showAlert("appAlert", "ok", `Позиция «${product_name}» добавлена в каталог.`);
+        await loadAllData();
+      } catch (err) {
+        showAlert("appAlert", "err", "Не удалось добавить позицию: " + (err.message || err));
+      }
+    });
+
+    // Новый ингредиент
+    $("newRawForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const name = $("rawName").value.trim();
+        const quantity = Number($("rawQty").value) || 0;
+        const unit = $("rawUnit").value;
+        const min_threshold = Number($("rawMin").value) || 0;
+
+        await sbFetch("/rest/v1/stock_items", {
+          method: "POST",
+          body: {
+            name,
+            quantity,
+            unit,
+            min_threshold,
+            updated_at: new Date().toISOString()
+          }
+        });
+
+        $("rawName").value = "";
+        $("rawQty").value = "0";
+        $("rawMin").value = "0";
+        showAlert("appAlert", "ok", `Ингредиент «${name}» добавлен на склад.`);
+        await loadAllData();
+      } catch (err) {
+        showAlert("appAlert", "err", "Не удалось добавить ингредиент: " + (err.message || err));
+      }
+    });
+
+    // Новый рецепт
+    $("newRecipeForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const name = $("recName").value.trim();
+        const notes = $("recNotes").value.trim() || null;
+
+        await sbFetch("/rest/v1/recipes", {
+          method: "POST",
+          body: { name, notes }
+        });
+
+        $("recName").value = "";
+        $("recNotes").value = "";
+        showAlert("appAlert", "ok", `Рецепт «${name}» создан. Теперь добавьте к нему граммовки ниже.`);
+        await loadAllData();
+      } catch (err) {
+        showAlert("appAlert", "err", "Не удалось создать рецепт: " + (err.message || err));
+      }
+    });
+
+    // Граммовка в рецепт
+    $("addRecipeItemForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const recipe_id = $("riRecipe").value;
+        const stock_item_id = $("riIngredient").value;
+        const amount = Number($("riAmount").value);
+        const unit = $("riUnit").value;
+        if (!recipe_id || !stock_item_id || amount <= 0) return;
+
+        await sbFetch("/rest/v1/recipe_items", {
+          method: "POST",
+          body: { recipe_id, stock_item_id, amount, unit }
+        });
+
+        $("riAmount").value = "";
+        showAlert("appAlert", "ok", "Граммовка сохранена в рецепт.");
+        await loadAllData();
+      } catch (err) {
+        showAlert("appAlert", "err", "Не удалось сохранить граммовку: " + (err.message || err));
       }
     });
 
@@ -533,7 +1014,6 @@
         .replace(/"/g, "&quot;");
     }
 
-    // Восстановление сессии при обновлении страницы
     try {
       const saved = localStorage.getItem(SESSION_KEY);
       if (saved) {
