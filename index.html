@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Склад и замесы</title>
+  <title>Склад</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#1D252D" />
   <style>
@@ -370,7 +370,7 @@
       <div class="card">
         <div class="between">
           <div>
-            <h1 id="shopProgramTitle" style="margin-bottom:6px;">Каталог и оформление заказа</h1>
+            <h1 id="shopProgramTitle" style="margin-bottom:6px;">Склад — каталог и оформление заказа</h1>
             <div id="shopProgramDesc" class="muted" style="font-size:14px; line-height:1.5;"></div>
           </div>
           <a id="shopWhatsAppMainBtn" href="#" target="_blank" rel="noopener" class="btn-link wa-btn sm">Написать в WhatsApp</a>
@@ -445,7 +445,7 @@
     <div id="loginScreen" class="card">
       <div class="between">
         <div>
-          <h1>Склад и замесы</h1>
+          <h1>Склад</h1>
           <div class="muted">Вход в систему учёта</div>
         </div>
         <div class="status-pill">
@@ -476,7 +476,7 @@
       <div class="card">
         <div class="between">
           <div>
-            <h2 id="welcomeTitle" style="margin:0 0 4px;">Склад и замесы</h2>
+            <h2 id="welcomeTitle" style="margin:0 0 4px;">Склад</h2>
             <div id="userRoleInfo" class="muted"></div>
           </div>
           <a id="openShopLinkBtn" href="?shop=1" target="_blank" rel="noopener" class="btn-link ghost-edit sm">Открыть форму заказа (?shop=1)</a>
@@ -805,8 +805,8 @@
           <h3>Общее описание и WhatsApp</h3>
           <div class="grid-2">
             <div>
-              <label for="shopTitleInput">Название программы / раздела заказов</label>
-              <input id="shopTitleInput" type="text" placeholder="Например: Каталог и оформление заказа" />
+              <label for="shopTitleInput">Название раздела заказов</label>
+              <input id="shopTitleInput" type="text" placeholder="Например: Склад — каталог и оформление заказа" />
             </div>
             <div>
               <label for="shopWaInput">Номер WhatsApp для отправки заказа</label>
@@ -1075,7 +1075,7 @@
     ];
 
     const DEFAULT_SHOP_CFG = {
-      title: "Каталог и оформление заказа",
+      title: "Склад — каталог и оформление заказа",
       description: "Выберите позиции, укажите количество штук, добавьте в корзину и заполните данные заказа.",
       whatsapp: ""
     };
@@ -1416,7 +1416,7 @@
       $("shopProgramDesc").textContent = cfg.description || DEFAULT_SHOP_CFG.description;
       $("shopWhatsAppMainBtn").href = buildWhatsAppUrl(
         cfg.whatsapp,
-        `Здравствуйте! Хочу оформить заказ (${cfg.title || "каталог"}).`
+        `Здравствуйте! Хочу оформить заказ (${cfg.title || "Склад"}).`
       );
 
       const items = getUniqueCatalogItems().filter((it) => {
@@ -2049,7 +2049,7 @@
         : group === "packaging" ? "Тара и упаковка (остатки, приход и выдача тары)"
         : group === "worker" ? "Работник замесов (замесы, травы и рецепты)"
         : "Кладовщик (склад, заказы клиники/витрины, приход и отгрузки)";
-      $("welcomeTitle").textContent = "Склад и замесы — " + currentUser.display_name;
+      $("welcomeTitle").textContent = "Склад — " + currentUser.display_name;
       $("userRoleInfo").textContent = `Логин: ${currentUser.login} • ${groupLabel}`;
       $("settingsUserSummary").textContent = `Пользователь: ${currentUser.display_name} (${currentUser.login}), роль: ${groupLabel}`;
       applyRoleTabs();
