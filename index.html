@@ -8,13 +8,12 @@
   <meta name="theme-color" content="#1D252D" />
   <style>
     :root {
-      /* Фирменная палитра Pantone */
-      --p-433: #1D252D;       /* Тёмный графит / глубокий угольно-синий */
-      --p-431: #5B6770;       /* Стальной серо-синий */
-      --p-368: #78BE20;       /* Фирменный зелёный акцент */
-      --p-368-dark: #5F9B14;  /* Насыщенный зелёный для наведения/контраста */
-      --p-179: #F4F3F1;       /* Светлый кремово-белый */
-      --p-179-soft: #ECEAE6;  /* Мягкий светлый фон для подкарточек */
+      --p-433: #1D252D;
+      --p-431: #5B6770;
+      --p-368: #78BE20;
+      --p-368-dark: #5F9B14;
+      --p-179: #F4F3F1;
+      --p-179-soft: #ECEAE6;
 
       --bg: var(--p-179);
       --card: #FFFFFF;
@@ -37,7 +36,7 @@
       min-height: 100vh;
       padding: 16px;
     }
-    .container { max-width: 860px; margin: 0 auto; }
+    .container { max-width: 920px; margin: 0 auto; }
     .hidden { display: none !important; }
     .card {
       background: var(--card);
@@ -60,7 +59,7 @@
     h3 { font-size: 15px; color: var(--p-431); }
     .muted { color: var(--muted); font-size: 13px; }
     .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
     .between { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
     label { display: block; font-size: 13px; color: var(--p-431); font-weight: 500; margin: 10px 0 5px; }
     input, select, textarea {
@@ -76,31 +75,38 @@
       outline: 2px solid var(--p-368);
       border-color: var(--p-368-dark);
     }
-    button {
-      border: none;
+
+    /* Рабочие и корректирующие кнопки: чёрный текст на зелёном */
+    button,
+    button.secondary {
+      border: 1px solid var(--p-368-dark);
       border-radius: 10px;
-      padding: 11px 15px;
+      padding: 10px 14px;
       font-size: 14px;
       font-weight: 600;
       cursor: pointer;
-      background: var(--accent);
-      color: var(--accent-ink);
-      transition: background 0.15s ease;
+      background: var(--p-368);
+      color: #11181C;
+      transition: background 0.15s ease, transform 0.05s ease;
     }
-    button:hover { background: var(--p-368-dark); color: #FFFFFF; }
-    button.secondary {
-      background: var(--p-433);
-      color: var(--p-179);
-      border: 1px solid var(--p-433);
+    button:hover,
+    button.secondary:hover {
+      background: var(--p-368-dark);
+      color: #11181C;
     }
-    button.secondary:hover { background: var(--p-431); border-color: var(--p-431); color: #FFFFFF; }
+    button:active { transform: scale(0.99); }
+    button.sm { padding: 7px 11px; font-size: 13px; }
     button.danger {
-      background: rgba(217, 56, 58, 0.12);
-      color: #991B1B;
-      border: 1px solid rgba(217, 56, 58, 0.45);
+      background: rgba(217, 56, 58, 0.14);
+      color: #7F1D1D;
+      border: 1px solid rgba(217, 56, 58, 0.5);
     }
-    button.danger:hover { background: rgba(217, 56, 58, 0.22); color: #7F1D1D; }
+    button.danger:hover {
+      background: rgba(217, 56, 58, 0.24);
+      color: #7F1D1D;
+    }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
+
     .status-pill {
       display: inline-flex;
       align-items: center;
@@ -108,14 +114,15 @@
       padding: 5px 10px;
       border-radius: 999px;
       font-size: 12px;
-      background: var(--p-179-soft);
-      color: var(--p-433);
-      border: 1px solid var(--border);
+      background: var(--p-433);
+      color: var(--p-179);
+      border: 1px solid var(--p-433);
     }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--p-431); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--p-179); }
     .dot.ok { background: var(--p-368); }
-    .dot.err { background: var(--err); }
-    .dot.warn { background: var(--warn); }
+    .dot.err { background: #F87171; }
+    .dot.warn { background: #FBBF24; }
+
     .alert {
       padding: 12px 14px;
       border-radius: 10px;
@@ -128,50 +135,79 @@
     }
     .alert.err { background: rgba(217, 56, 58, 0.14); border: 1px solid rgba(217, 56, 58, 0.5); color: #881337; }
     .alert.ok { background: rgba(120, 190, 32, 0.18); border: 1px solid var(--p-368-dark); color: #1E3A09; }
-    .alert.info { background: rgba(91, 103, 112, 0.14); border: 1px solid var(--p-431); color: var(--p-433); }
+    .alert.info { background: rgba(29, 37, 45, 0.08); border: 1px solid var(--p-431); color: var(--p-433); }
+
     .tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; }
     .tab {
-      background: var(--card);
-      color: var(--p-431);
+      background: var(--p-179-soft);
+      color: var(--p-433);
       border: 1px solid var(--border);
       padding: 9px 14px;
       border-radius: 10px;
       white-space: nowrap;
     }
-    .tab:hover { background: var(--p-179-soft); color: var(--p-433); }
+    .tab:hover { background: var(--p-431); color: var(--p-179); border-color: var(--p-431); }
     .tab.active {
       background: var(--p-433);
       color: var(--p-179);
       border-color: var(--p-433);
     }
+
+    /* Кнопки выбора категорий и подкатегорий: светлый текст на тёмном */
+    .cat-pills { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 12px; }
+    .pill-btn {
+      background: var(--p-433);
+      color: var(--p-179);
+      border: 1px solid var(--p-433);
+      padding: 8px 13px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0.85;
+    }
+    .pill-btn:hover {
+      background: var(--p-431);
+      color: var(--p-179);
+      border-color: var(--p-431);
+      opacity: 1;
+    }
+    .pill-btn.active {
+      background: #0B0F14;
+      color: #FFFFFF;
+      border-color: #0B0F14;
+      opacity: 1;
+      box-shadow: 0 0 0 2px rgba(29, 37, 45, 0.25);
+    }
+
     .table-wrap { width: 100%; overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
     th { color: var(--p-431); font-weight: 600; font-size: 12px; }
-    tr.low-row {
-      background: rgba(217, 56, 58, 0.16);
-      color: #7F1D1D;
-    }
-    tr.low-row td {
-      border-bottom-color: rgba(217, 56, 58, 0.35);
-    }
-    .low-qty {
-      color: #B91C1C;
-      font-weight: 700;
-    }
+    tr.low-row { background: rgba(217, 56, 58, 0.16); color: #7F1D1D; }
+    tr.low-row td { border-bottom-color: rgba(217, 56, 58, 0.35); }
+    .low-qty { color: #B91C1C; font-weight: 700; }
+
     .badge {
       display: inline-block;
       padding: 3px 9px;
       border-radius: 999px;
       font-size: 12px;
-      background: var(--p-179-soft);
-      color: var(--p-433);
-      border: 1px solid var(--border);
+      font-weight: 600;
+      background: var(--p-433);
+      color: var(--p-179);
+      border: 1px solid var(--p-433);
     }
-    .badge.danger {
-      background: rgba(217, 56, 58, 0.2);
-      color: #7F1D1D;
-      border-color: rgba(217, 56, 58, 0.55);
+    .badge.new { background: rgba(201, 122, 22, 0.18); color: #7C2D12; border-color: rgba(201, 122, 22, 0.45); }
+    .badge.assembling { background: var(--p-431); color: var(--p-179); border-color: var(--p-431); }
+    .badge.assembled { background: rgba(120, 190, 32, 0.25); color: #11181C; border-color: var(--p-368-dark); }
+    .badge.danger { background: rgba(217, 56, 58, 0.2); color: #7F1D1D; border-color: rgba(217, 56, 58, 0.55); }
+
+    .order-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-top: 10px;
     }
   </style>
 </head>
@@ -199,7 +235,7 @@
 
         <div class="row" style="margin-top: 14px;">
           <button id="loginBtn" type="submit" style="flex:1;">Войти</button>
-          <button id="diagBtn" type="button" class="secondary">Проверить связь</button>
+          <button id="diagBtn" type="button">Проверить связь</button>
         </div>
       </form>
 
@@ -217,29 +253,75 @@
       <div id="appAlert" class="alert hidden"></div>
 
       <div class="tabs" id="tabsBar">
-        <button class="tab active" data-tab="stock">Остатки</button>
-        <button class="tab" data-tab="clinic">Клиника</button>
+        <button class="tab active" data-tab="stock">Склад и категории</button>
+        <button class="tab" data-tab="clinic">Клиника и заказы</button>
         <button class="tab" data-tab="income">Приход</button>
         <button class="tab" data-tab="batch">Замес</button>
         <button class="tab" data-tab="shipment">Отгрузка</button>
-        <button class="tab" data-tab="builder">Позиции и рецепты</button>
-        <button class="tab" data-tab="history">История</button>
+        <button class="tab" data-tab="builder">Категории и позиции</button>
+        <button class="tab" data-tab="history">Движение и история</button>
         <button class="tab" data-tab="settings">Настройки</button>
       </div>
 
-      <!-- ОСТАТКИ (СКЛАД) -->
+      <!-- СКЛАД, КАТЕГОРИИ И ЗАКАЗЫ ОТ КЛИНИКИ -->
       <div id="tab-stock" class="card">
-        <h2>Текущие остатки на складе</h2>
+        <div class="between">
+          <div>
+            <h2>Склад — категории, остатки и заказы</h2>
+            <div class="muted">Выберите категорию и подкатегорию, чтобы отфильтровать остатки. Ниже отображаются заказы от клиники.</div>
+          </div>
+        </div>
+
+        <div class="subcard">
+          <h3>Заказы от клиники (статус сборки)</h3>
+          <div class="muted">Когда клиника оформляет заказ, он появляется здесь. Кладовщик переводит его в «Собирается», а затем в «Собран».</div>
+          <div id="stockOrdersWrap" class="muted" style="margin-top:8px;">Загрузка заказов...</div>
+        </div>
+
+        <div style="margin-top:16px;">
+          <label>Категория</label>
+          <div id="categoryFilterPills" class="cat-pills"></div>
+
+          <div id="subcategoryFilterWrap" class="hidden">
+            <label>Подкатегория</label>
+            <div id="subcategoryFilterPills" class="cat-pills"></div>
+          </div>
+        </div>
+
         <div id="lowStockBanner" class="alert err hidden"></div>
         <div id="stockTableWrap" class="table-wrap muted">Загрузка данных...</div>
+
         <h3 id="rawStockHeading" style="margin-top:18px;">Сырьё и ингредиенты</h3>
         <div id="rawStockWrap" class="table-wrap muted">Загрузка сырья...</div>
       </div>
 
-      <!-- КЛИНИКА -->
+      <!-- КЛИНИКА: ОФОРМЛЕНИЕ ЗАКАЗОВ И УЧЁТ -->
       <div id="tab-clinic" class="card hidden">
-        <h2>Учёт позиций в Клинике (в штуках)</h2>
-        <div class="muted">Отмечайте поступление или точное количество штук в клинике, а также выдачу/расход.</div>
+        <h2>Клиника — оформление заказов и остатки (в штуках)</h2>
+        <div class="muted">Менеджер клиники оформляет заказ — он сразу попадает кладовщику в раздел «Склад».</div>
+
+        <div class="subcard">
+          <h3>Оформить заказ со склада в клинику</h3>
+          <form id="clinicOrderForm">
+            <div class="grid-2">
+              <div>
+                <label for="orderItemSelect">Позиция</label>
+                <select id="orderItemSelect" required></select>
+              </div>
+              <div>
+                <label for="orderQtyInput">Количество (шт)</label>
+                <input id="orderQtyInput" type="number" step="1" min="1" required />
+              </div>
+            </div>
+
+            <label for="orderNoteInput">Комментарий менеджера</label>
+            <input id="orderNoteInput" type="text" placeholder="Например: срочно в кабинет / плановый заказ" />
+
+            <button type="submit" style="margin-top:12px;">Оформить заказ кладовщику</button>
+          </form>
+
+          <div id="clinicOrdersListWrap" style="margin-top:12px;"></div>
+        </div>
 
         <div class="grid-2">
           <div class="subcard">
@@ -251,7 +333,7 @@
               <label for="clinicInQty">Добавить количество (шт)</label>
               <input id="clinicInQty" type="number" step="1" min="1" required />
 
-              <label for="clinicInNote">Комментарий (например: уже было в клинике / поступление)</label>
+              <label for="clinicInNote">Комментарий</label>
               <input id="clinicInNote" type="text" placeholder="Откуда поступило / примечание" />
 
               <button type="submit" style="margin-top:12px; width:100%;">Добавить в клинику (шт)</button>
@@ -270,7 +352,7 @@
               <label for="clinicSetNote">Комментарий</label>
               <input id="clinicSetNote" type="text" placeholder="Сверка / корректировка остатка" />
 
-              <button type="submit" class="secondary" style="margin-top:12px; width:100%;">Сохранить остаток (шт)</button>
+              <button type="submit" style="margin-top:12px; width:100%;">Сохранить остаток (шт)</button>
             </form>
           </div>
         </div>
@@ -287,7 +369,7 @@
             <label for="clinicOutNote">Комментарий / причина</label>
             <input id="clinicOutNote" type="text" placeholder="Выдача / списание в клинике" />
 
-            <button type="submit" class="secondary" style="margin-top:12px; width:100%;">Списать из клиники (шт)</button>
+            <button type="submit" style="margin-top:12px; width:100%;">Списать из клиники (шт)</button>
           </form>
         </div>
 
@@ -365,25 +447,50 @@
         </form>
       </div>
 
-      <!-- ПОЗИЦИИ И РЕЦЕПТЫ -->
+      <!-- КАТЕГОРИИ, ПОДКАТЕГОРИИ, ПОЗИЦИИ И РЕЦЕПТЫ -->
       <div id="tab-builder" class="card hidden">
-        <h2>Позиции, ингредиенты и рецепты</h2>
-        <div class="muted">Добавление новых позиций (в шт), сырья, рецептов и граммовок.</div>
+        <h2>Категории, подкатегории и позиции</h2>
+        <div class="muted">Создавайте подкатегории внутри «Склад», «Тара», «Расходники» и привязывайте к ним позиции.</div>
 
         <div class="grid-2">
           <div class="subcard">
-            <h3>1. Новая позиция (шт)</h3>
+            <h3>1. Новая подкатегория</h3>
+            <form id="newSubcatForm">
+              <label for="subcatParent">Основная категория</label>
+              <select id="subcatParent" required></select>
+
+              <label for="subcatName">Название подкатегории</label>
+              <input id="subcatName" type="text" placeholder="Например: Флаконы 50 мл / Перчатки" required />
+
+              <button type="submit" style="margin-top:12px; width:100%;">Добавить подкатегорию</button>
+            </form>
+            <div id="categoriesTreeWrap" class="muted" style="margin-top:10px;"></div>
+          </div>
+
+          <div class="subcard">
+            <h3>2. Новая позиция (шт)</h3>
             <form id="newCatalogForm">
               <label for="catName">Название позиции</label>
-              <input id="catName" type="text" placeholder="Например: Advance" required />
+              <input id="catName" type="text" placeholder="Например: Флакон 50 мл" required />
 
               <div class="row">
                 <div style="flex:1;">
-                  <label for="catStock">Нач. остаток на складе (шт)</label>
+                  <label for="catCategory">Категория</label>
+                  <select id="catCategory" required></select>
+                </div>
+                <div style="flex:1;">
+                  <label for="catSubcategory">Подкатегория</label>
+                  <select id="catSubcategory"></select>
+                </div>
+              </div>
+
+              <div class="row">
+                <div style="flex:1;">
+                  <label for="catStock">Нач. остаток (шт)</label>
                   <input id="catStock" type="number" step="1" min="0" value="0" />
                 </div>
                 <div style="flex:1;">
-                  <label for="catMin">Мин. порог на складе (шт)</label>
+                  <label for="catMin">Мин. порог (шт)</label>
                   <input id="catMin" type="number" step="1" min="0" value="0" />
                 </div>
               </div>
@@ -391,11 +498,13 @@
               <button type="submit" style="margin-top:12px; width:100%;">Добавить позицию</button>
             </form>
           </div>
+        </div>
 
+        <div class="grid-2">
           <div class="subcard">
-            <h3>2. Новый ингредиент / сырьё</h3>
+            <h3>3. Новый ингредиент / сырьё</h3>
             <form id="newRawForm">
-              <label for="rawName">Название ингредиента (трава, масло, основа)</label>
+              <label for="rawName">Название ингредиента</label>
               <input id="rawName" type="text" placeholder="Например: Мёд горный / Матча" required />
 
               <div class="row">
@@ -419,67 +528,60 @@
               <button type="submit" style="margin-top:12px; width:100%;">Добавить ингредиент</button>
             </form>
           </div>
-        </div>
 
-        <div class="subcard">
-          <h3>3. Новый рецепт</h3>
-          <form id="newRecipeForm">
-            <label for="recName">Название рецепта</label>
-            <input id="recName" type="text" placeholder="Например: Замес Advance" required />
+          <div class="subcard">
+            <h3>4. Новый рецепт и граммовка</h3>
+            <form id="newRecipeForm">
+              <label for="recName">Название рецепта</label>
+              <input id="recName" type="text" placeholder="Например: Замес Advance" required />
+              <button type="submit" class="sm" style="margin-top:10px;">Создать рецепт</button>
+            </form>
 
-            <label for="recNotes">Примечание / технология</label>
-            <input id="recNotes" type="text" placeholder="Кратко как делать замес" />
+            <form id="addRecipeItemForm" style="margin-top:12px; border-top:1px solid var(--border); padding-top:10px;">
+              <label for="riRecipe">Рецепт</label>
+              <select id="riRecipe" required></select>
 
-            <button type="submit" style="margin-top:12px;">Создать рецепт</button>
-          </form>
-        </div>
+              <label for="riIngredient">Ингредиент</label>
+              <select id="riIngredient" required></select>
 
-        <div class="subcard">
-          <h3>4. Добавить ингредиент и граммовку в рецепт</h3>
-          <form id="addRecipeItemForm">
-            <label for="riRecipe">Выберите рецепт</label>
-            <select id="riRecipe" required></select>
-
-            <label for="riIngredient">Ингредиент со склада</label>
-            <select id="riIngredient" required></select>
-
-            <div class="row">
-              <div style="flex:1;">
-                <label for="riAmount">Граммовка / количество на 1 замес</label>
-                <input id="riAmount" type="number" step="0.01" min="0.01" required />
+              <div class="row">
+                <div style="flex:1;">
+                  <label for="riAmount">Кол-во на 1 замес</label>
+                  <input id="riAmount" type="number" step="0.01" min="0.01" required />
+                </div>
+                <div style="flex:1;">
+                  <label for="riUnit">Ед. изм.</label>
+                  <select id="riUnit">
+                    <option value="gr">gr</option>
+                    <option value="ml">ml</option>
+                    <option value="шт">шт</option>
+                  </select>
+                </div>
               </div>
-              <div style="flex:1;">
-                <label for="riUnit">Ед. изм.</label>
-                <select id="riUnit">
-                  <option value="gr">gr</option>
-                  <option value="ml">ml</option>
-                  <option value="шт">шт</option>
-                </select>
-              </div>
-            </div>
 
-            <button type="submit" style="margin-top:12px; width:100%;">Сохранить граммовку в рецепт</button>
-          </form>
+              <button type="submit" style="margin-top:12px; width:100%;">Сохранить граммовку</button>
+            </form>
 
-          <div id="recipesListWrap" style="margin-top:14px;"></div>
+            <div id="recipesListWrap" style="margin-top:10px;"></div>
+          </div>
         </div>
       </div>
 
-      <!-- ИСТОРИЯ -->
+      <!-- ДВИЖЕНИЕ И ИСТОРИЯ -->
       <div id="tab-history" class="card hidden">
-        <h2>Последние операции</h2>
-        <div id="historyWrap" class="table-wrap muted">Нет данных</div>
+        <h2>Движение позиций: когда, кому и сколько</h2>
+        <div class="muted">История приходов, отгрузок, сборок заказов и изменений остатков.</div>
+        <div id="historyWrap" class="table-wrap muted" style="margin-top:10px;">Нет данных</div>
       </div>
 
       <!-- НАСТРОЙКИ -->
       <div id="tab-settings" class="card hidden">
         <h2>Настройки и аккаунт</h2>
-
         <div class="subcard">
           <h3>Действия с сессией</h3>
           <div class="muted" id="settingsUserSummary" style="margin-bottom:12px;"></div>
           <div class="row">
-            <button id="refreshBtn" type="button" class="secondary">Обновить данные</button>
+            <button id="refreshBtn" type="button">Обновить данные</button>
             <button id="logoutBtn" type="button" class="danger">Выйти из аккаунта</button>
           </div>
         </div>
@@ -490,16 +592,43 @@
   <script>
     const SUPABASE_URL = "https://gttzbijgmanuciqrlzjz.supabase.co";
     const SUPABASE_KEY = "sb_publishable_LJn5Cof_IIIZJAHHR_NHrQ_zkn_UZr3";
-    const SESSION_KEY = "sklad_zamesy_session_v9";
+    const SESSION_KEY = "sklad_zamesy_session_v11";
+    const LOCAL_ORDERS_KEY = "sklad_zamesy_local_orders_v1";
+    const LOCAL_CATS_KEY = "sklad_zamesy_local_cats_v1";
+    const LOCAL_ITEM_META_KEY = "sklad_zamesy_local_item_meta_v1";
+
+    const DEFAULT_CATEGORIES = [
+      { id: "cat-sklad", name: "Склад", parent_id: null },
+      { id: "cat-tara", name: "Тара", parent_id: null },
+      { id: "cat-rashod", name: "Расходники", parent_id: null }
+    ];
 
     let currentUser = null;
     let catalogCache = [];
     let rawCache = [];
     let recipesCache = [];
     let recipeItemsCache = [];
+    let movementsCache = [];
+    let categoriesCache = [];
+    let ordersCache = [];
+    let selectedCategoryId = "ALL";
+    let selectedSubcategoryId = "ALL";
     let hasClinicColumn = true;
 
     const $ = (id) => document.getElementById(id);
+
+    function loadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (_) {
+        return fallback;
+      }
+    }
+
+    function saveJson(key, val) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
+    }
 
     function setNetStatus(state, text) {
       $("netDot").className = "dot " + (state || "");
@@ -556,7 +685,18 @@
       });
     }
 
+    function getItemMetaMap() {
+      return loadJson(LOCAL_ITEM_META_KEY, {});
+    }
+
+    function setItemMeta(itemId, catId, subcatId) {
+      const meta = getItemMetaMap();
+      meta[String(itemId)] = { category_id: catId || "cat-sklad", subcategory_id: subcatId || "" };
+      saveJson(LOCAL_ITEM_META_KEY, meta);
+    }
+
     function getUniqueCatalogItems() {
+      const metaMap = getItemMetaMap();
       const map = new Map();
       for (const it of catalogCache) {
         const key = String(it.product_name || "").trim().toLowerCase();
@@ -564,6 +704,9 @@
         const qty = Number(it.stock ?? 0);
         const cQty = Number(it.clinic_stock ?? 0);
         const min = Number(it.min_threshold ?? 0);
+        const localMeta = metaMap[String(it.id)] || {};
+        const catId = it.category_id || localMeta.category_id || "cat-sklad";
+        const subcatId = it.subcategory_id || localMeta.subcategory_id || "";
 
         if (!map.has(key)) {
           map.set(key, {
@@ -572,13 +715,16 @@
             product_name: String(it.product_name || "").trim(),
             stock: qty,
             clinic_stock: cQty,
-            min_threshold: min
+            min_threshold: min,
+            category_id: catId,
+            subcategory_id: subcatId
           });
         } else {
           const entry = map.get(key);
           entry.ids.push(it.id);
           entry.stock += qty;
           entry.clinic_stock += cQty;
+          if (!entry.subcategory_id && subcatId) entry.subcategory_id = subcatId;
           if (min > 0) {
             entry.min_threshold = entry.min_threshold > 0 ? Math.min(entry.min_threshold, min) : min;
           }
@@ -611,6 +757,12 @@
         }
       }
       return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name, "ru"));
+    }
+
+    function getCategoryName(id) {
+      if (!id) return "Склад";
+      const found = categoriesCache.find((c) => String(c.id) === String(id));
+      return found ? found.name : "Склад";
     }
 
     $("diagBtn").addEventListener("click", async () => {
@@ -652,7 +804,7 @@
           role: row.role || "clinic",
           display_name: row.display_name || row.login || login
         };
-        try { localStorage.setItem(SESSION_KEY, JSON.stringify(currentUser)); } catch (_) {}
+        saveJson(SESSION_KEY, currentUser);
         enterApp();
       } catch (err) {
         showAlert("loginAlert", "err", "Не удалось войти: " + (err.message || err));
@@ -717,8 +869,8 @@
       $("appScreen").classList.remove("hidden");
       const group = getRoleGroup();
       const groupLabel = group === "owner" ? "Владелец (полный доступ)"
-        : group === "clinic" ? "Клиника (учёт позиций в штуках)"
-        : "Кладовщик (остатки, приход и отгрузки склада)";
+        : group === "clinic" ? "Клиника (заказы и остатки в штуках)"
+        : "Кладовщик (заказы клиники, категории, приход и отгрузки склада)";
       $("welcomeTitle").textContent = "Склад и замесы — " + currentUser.display_name;
       $("userRoleInfo").textContent = `Логин: ${currentUser.login} • ${groupLabel}`;
       $("settingsUserSummary").textContent = `Пользователь: ${currentUser.display_name} (${currentUser.login}), роль: ${currentUser.role}`;
@@ -737,28 +889,41 @@
     async function loadAllData() {
       hideAlert("appAlert");
       try {
-        const [cat, raw, recs, recItems, movs] = await Promise.all([
+        const [cat, raw, recs, recItems, movs, dbCats, dbOrders] = await Promise.all([
           sbFetch("/rest/v1/catalog_items?select=*&order=product_name.asc").catch(() => []),
           sbFetch("/rest/v1/stock_items?select=*&order=name.asc").catch(() => []),
           sbFetch("/rest/v1/recipes?select=*&order=name.asc").catch(() => []),
           sbFetch("/rest/v1/recipe_items?select=*").catch(() => []),
-          sbFetch("/rest/v1/stock_movements?select=*&order=created_at.desc&limit=40").catch(() => [])
+          sbFetch("/rest/v1/stock_movements?select=*&order=created_at.desc&limit=50").catch(() => []),
+          sbFetch("/rest/v1/categories?select=*&order=name.asc").catch(() => null),
+          sbFetch("/rest/v1/clinic_orders?select=*&order=created_at.desc&limit=50").catch(() => null)
         ]);
 
         catalogCache = Array.isArray(cat) ? cat : [];
         rawCache = Array.isArray(raw) ? raw : [];
         recipesCache = Array.isArray(recs) ? recs : [];
         recipeItemsCache = Array.isArray(recItems) ? recItems : [];
+        movementsCache = Array.isArray(movs) ? movs : [];
+
+        const localCats = loadJson(LOCAL_CATS_KEY, []);
+        categoriesCache = Array.isArray(dbCats) && dbCats.length
+          ? [...DEFAULT_CATEGORIES, ...dbCats.filter((c) => !DEFAULT_CATEGORIES.some((d) => d.id === c.id))]
+          : [...DEFAULT_CATEGORIES, ...localCats];
+
+        const localOrders = loadJson(LOCAL_ORDERS_KEY, []);
+        ordersCache = Array.isArray(dbOrders) ? dbOrders : localOrders;
 
         hasClinicColumn = !(catalogCache.length > 0 && !("clinic_stock" in catalogCache[0]));
 
+        renderCategoryFilters();
         renderStock();
         renderClinicTable();
+        renderOrders();
         renderRawStock();
         renderSelects();
         renderRecipePreview();
         renderRecipesBuilderList();
-        renderHistory(Array.isArray(movs) ? movs : []);
+        renderHistory();
       } catch (err) {
         showAlert("appAlert", "err", "Ошибка загрузки: " + (err.message || err));
       }
@@ -769,28 +934,82 @@
       return Number.isInteger(num) ? String(num) : num.toFixed(2);
     }
 
+    function formatDateTime(iso) {
+      if (!iso) return "—";
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return String(iso);
+      return d.toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    }
+
+    function renderCategoryFilters() {
+      const rootCats = categoriesCache.filter((c) => !c.parent_id);
+      const pills = [`<button type="button" class="pill-btn ${selectedCategoryId === "ALL" ? "active" : ""}" data-cat="ALL">Все</button>`]
+        .concat(rootCats.map((c) => `<button type="button" class="pill-btn ${selectedCategoryId === c.id ? "active" : ""}" data-cat="${escapeHtml(c.id)}">${escapeHtml(c.name)}</button>`));
+      $("categoryFilterPills").innerHTML = pills.join("");
+
+      $("categoryFilterPills").querySelectorAll(".pill-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          selectedCategoryId = btn.dataset.cat;
+          selectedSubcategoryId = "ALL";
+          renderCategoryFilters();
+          renderStock();
+        });
+      });
+
+      const subcats = selectedCategoryId === "ALL"
+        ? []
+        : categoriesCache.filter((c) => String(c.parent_id) === String(selectedCategoryId));
+
+      if (subcats.length) {
+        $("subcategoryFilterWrap").classList.remove("hidden");
+        const subPills = [`<button type="button" class="pill-btn ${selectedSubcategoryId === "ALL" ? "active" : ""}" data-sub="ALL">Все подкатегории</button>`]
+          .concat(subcats.map((s) => `<button type="button" class="pill-btn ${selectedSubcategoryId === s.id ? "active" : ""}" data-sub="${escapeHtml(s.id)}">${escapeHtml(s.name)}</button>`));
+        $("subcategoryFilterPills").innerHTML = subPills.join("");
+        $("subcategoryFilterPills").querySelectorAll(".pill-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            selectedSubcategoryId = btn.dataset.sub;
+            renderCategoryFilters();
+            renderStock();
+          });
+        });
+      } else {
+        $("subcategoryFilterWrap").classList.add("hidden");
+      }
+    }
+
     function renderStock() {
       const wrap = $("stockTableWrap");
       const banner = $("lowStockBanner");
-      const items = getUniqueCatalogItems();
+      let items = getUniqueCatalogItems();
+
+      if (selectedCategoryId !== "ALL") {
+        items = items.filter((it) => String(it.category_id || "cat-sklad") === String(selectedCategoryId));
+      }
+      if (selectedSubcategoryId !== "ALL") {
+        items = items.filter((it) => String(it.subcategory_id || "") === String(selectedSubcategoryId));
+      }
+
       if (!items.length) {
-        wrap.innerHTML = '<div class="muted">Позиций пока нет.</div>';
+        wrap.innerHTML = '<div class="muted">В выбранной категории пока нет позиций.</div>';
         banner.classList.add("hidden");
         return;
       }
 
       const lowItems = [];
-      let html = "<table><thead><tr><th>Позиция</th><th>Количество (шт)</th><th>Где находится</th></tr></thead><tbody>";
+      let html = "<table><thead><tr><th>Позиция</th><th>Категория / подкатегория</th><th>Остаток (шт)</th></tr></thead><tbody>";
       for (const it of items) {
         const qty = Number(it.stock ?? 0);
         const min = Number(it.min_threshold ?? 0);
         const isLow = min > 0 && qty <= min;
-        if (isLow) lowItems.push(`${it.product_name} — ${formatCount(qty)} шт (порог ${formatCount(min)} шт)`);
+        if (isLow) lowItems.push(`${it.product_name} — ${formatCount(qty)} шт`);
+
+        const catLabel = getCategoryName(it.category_id);
+        const subLabel = it.subcategory_id ? ` / ${getCategoryName(it.subcategory_id)}` : "";
 
         html += `<tr class="${isLow ? "low-row" : ""}">
           <td><b>${escapeHtml(it.product_name)}</b> ${isLow ? '<span class="badge danger">Заканчивается</span>' : ""}</td>
+          <td><span class="badge">${escapeHtml(catLabel + subLabel)}</span></td>
           <td class="${isLow ? "low-qty" : ""}"><b>${formatCount(qty)}</b> шт</td>
-          <td><span class="badge">Склад</span></td>
         </tr>`;
       }
       html += "</tbody></table>";
@@ -804,16 +1023,149 @@
       }
     }
 
+    function statusBadge(status) {
+      if (status === "assembling") return '<span class="badge assembling">Собирается</span>';
+      if (status === "assembled") return '<span class="badge assembled">Собран</span>';
+      return '<span class="badge new">Оформлен</span>';
+    }
+
+    async function setOrderStatus(orderId, nextStatus) {
+      const ord = ordersCache.find((o) => String(o.id) === String(orderId));
+      if (!ord) return;
+      const prevStatus = ord.status || "new";
+      ord.status = nextStatus;
+      ord.updated_at = new Date().toISOString();
+
+      if (nextStatus === "assembled" && prevStatus !== "assembled") {
+        const catItem = catalogCache.find((c) => String(c.id) === String(ord.catalog_item_id));
+        const qty = Number(ord.quantity || 0);
+        if (catItem && qty > 0) {
+          const nextStock = Number(catItem.stock || 0) - qty;
+          const patch = { stock: nextStock, updated_at: new Date().toISOString() };
+          if (hasClinicColumn) patch.clinic_stock = Number(catItem.clinic_stock || 0) + qty;
+          await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(catItem.id)}`, {
+            method: "PATCH",
+            body: patch
+          }).catch(() => {});
+        }
+        await sbFetch("/rest/v1/stock_movements", {
+          method: "POST",
+          body: {
+            movement_type: "order_assembled",
+            actor_login: currentUser.login,
+            actor_role: currentUser.role,
+            catalog_item_id: ord.catalog_item_id || null,
+            quantity: qty,
+            note: `Заказ собран и отгружен в клинику: ${ord.product_name || ""}${ord.note ? " (" + ord.note + ")" : ""}`
+          }
+        }).catch(() => {});
+      }
+
+      await sbFetch(`/rest/v1/clinic_orders?id=eq.${encodeURIComponent(orderId)}`, {
+        method: "PATCH",
+        body: { status: nextStatus, updated_at: ord.updated_at }
+      }).catch(() => {
+        saveJson(LOCAL_ORDERS_KEY, ordersCache);
+      });
+
+      const statusLabel = nextStatus === "assembling" ? "Собирается" : "Собран";
+      showAlert("appAlert", "ok", `Статус заказа обновлён: «${statusLabel}».`);
+      await loadAllData();
+    }
+
+    function renderOrders() {
+      const stockWrap = $("stockOrdersWrap");
+      const clinicWrap = $("clinicOrdersListWrap");
+
+      if (!ordersCache.length) {
+        stockWrap.innerHTML = '<div class="muted">Активных заказов от клиники пока нет.</div>';
+        clinicWrap.innerHTML = '<div class="muted">Заказов пока нет.</div>';
+        return;
+      }
+
+      stockWrap.innerHTML = ordersCache.map((o) => {
+        const st = o.status || "new";
+        return `<div class="order-card">
+          <div class="between">
+            <div>
+              <b>${escapeHtml(o.product_name || "Позиция")}</b> — <b>${formatCount(o.quantity)}</b> шт
+              <span class="muted">• ${escapeHtml(formatDateTime(o.created_at))}</span>
+            </div>
+            ${statusBadge(st)}
+          </div>
+          ${o.note ? `<div class="muted" style="margin-top:4px;">Комментарий: ${escapeHtml(o.note)}</div>` : ""}
+          <div class="row" style="margin-top:10px;">
+            ${st === "new" ? `<button type="button" class="sm" data-order-id="${escapeHtml(o.id)}" data-next="assembling">Начать сборку (Собирается)</button>` : ""}
+            ${st !== "assembled" ? `<button type="button" class="sm" data-order-id="${escapeHtml(o.id)}" data-next="assembled">Заказ собран</button>` : ""}
+          </div>
+        </div>`;
+      }).join("");
+
+      stockWrap.querySelectorAll("button[data-order-id]").forEach((btn) => {
+        btn.addEventListener("click", () => setOrderStatus(btn.dataset.orderId, btn.dataset.next));
+      });
+
+      clinicWrap.innerHTML = '<h3 style="margin-top:14px;">Ваши отправленные заказы</h3>' + ordersCache.slice(0, 10).map((o) => `
+        <div class="order-card">
+          <div class="between">
+            <div><b>${escapeHtml(o.product_name || "Позиция")}</b> — <b>${formatCount(o.quantity)}</b> шт <span class="muted">• ${escapeHtml(formatDateTime(o.created_at))}</span></div>
+            ${statusBadge(o.status || "new")}
+          </div>
+          ${o.note ? `<div class="muted" style="margin-top:4px;">${escapeHtml(o.note)}</div>` : ""}
+        </div>
+      `).join("");
+    }
+
+    $("clinicOrderForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const itemId = $("orderItemSelect").value;
+        const qty = Number($("orderQtyInput").value);
+        const note = $("orderNoteInput").value.trim();
+        const item = getUniqueCatalogItems().find((c) => String(c.id) === String(itemId));
+        if (!item || qty <= 0) return;
+
+        const newOrder = {
+          id: "ord-" + Date.now(),
+          catalog_item_id: item.id,
+          product_name: item.product_name,
+          quantity: qty,
+          status: "new",
+          note,
+          created_by: currentUser.login,
+          created_at: new Date().toISOString()
+        };
+
+        const inserted = await sbFetch("/rest/v1/clinic_orders", {
+          method: "POST",
+          body: newOrder
+        }).catch(() => null);
+
+        if (!inserted) {
+          const list = loadJson(LOCAL_ORDERS_KEY, []);
+          list.unshift(newOrder);
+          saveJson(LOCAL_ORDERS_KEY, list);
+        }
+
+        $("orderQtyInput").value = "";
+        $("orderNoteInput").value = "";
+        showAlert("appAlert", "ok", `Заказ на ${item.product_name} (${formatCount(qty)} шт) оформлен и передан кладовщику.`);
+        await loadAllData();
+      } catch (err) {
+        showAlert("appAlert", "err", "Ошибка оформления заказа: " + (err.message || err));
+      }
+    });
+
     function renderClinicTable() {
       const wrap = $("clinicTableWrap");
       if (!hasClinicColumn) {
-        wrap.innerHTML = '<div class="alert info">Чтобы сохранять остаток клиники, выполните в Supabase SQL Editor команду: ALTER TABLE public.catalog_items ADD COLUMN IF NOT EXISTS clinic_stock numeric DEFAULT 0;</div>';
+        wrap.innerHTML = '<div class="alert info">Чтобы сохранять остаток клиники в БД, добавьте колонку clinic_stock в catalog_items.</div>';
         return;
       }
       const items = getUniqueCatalogItems();
       const inClinic = items.filter((it) => Number(it.clinic_stock || 0) > 0);
       if (!inClinic.length) {
-        wrap.innerHTML = '<div class="muted">В клинике пока 0 шт. Отметьте поступление или укажите количество выше.</div>';
+        wrap.innerHTML = '<div class="muted">В клинике пока 0 шт.</div>';
         return;
       }
       let html = "<table><thead><tr><th>Позиция</th><th>Количество (шт)</th><th>Где находится</th></tr></thead><tbody>";
@@ -832,7 +1184,7 @@
       const wrap = $("rawStockWrap");
       const raws = getUniqueRawItems();
       if (!raws.length) {
-        wrap.innerHTML = '<div class="muted">Ингредиенты ещё не добавлены. Их можно создать во вкладке «Позиции и рецепты».</div>';
+        wrap.innerHTML = '<div class="muted">Ингредиенты ещё не добавлены.</div>';
         return;
       }
       let html = "<table><thead><tr><th>Ингредиент</th><th>Остаток</th><th>Мин. порог</th></tr></thead><tbody>";
@@ -867,10 +1219,20 @@
 
     $("incomeTargetType").addEventListener("change", populateIncomeSelect);
 
+    function syncSubcategoryDropdown() {
+      const catId = $("catCategory").value;
+      const subs = categoriesCache.filter((c) => String(c.parent_id) === String(catId));
+      $("catSubcategory").innerHTML = '<option value="">— Без подкатегории —</option>' +
+        subs.map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`).join("");
+    }
+
+    $("catCategory").addEventListener("change", syncSubcategoryDropdown);
+
     function renderSelects() {
       populateIncomeSelect();
       const items = getUniqueCatalogItems();
       const raws = getUniqueRawItems();
+      const rootCats = categoriesCache.filter((c) => !c.parent_id);
 
       const stockOptions = items.length
         ? items.map((it) => `<option value="${escapeHtml(it.id)}">${escapeHtml(it.product_name)} — склад: ${formatCount(it.stock)} шт</option>`).join("")
@@ -881,24 +1243,29 @@
         : '<option value="">Нет позиций</option>';
 
       $("shipItem").innerHTML = stockOptions;
+      $("orderItemSelect").innerHTML = stockOptions;
       $("clinicInItem").innerHTML = clinicOptions;
       $("clinicSetItem").innerHTML = clinicOptions;
       $("clinicOutItem").innerHTML = clinicOptions;
 
+      $("subcatParent").innerHTML = rootCats.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join("");
+      $("catCategory").innerHTML = rootCats.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join("");
+      syncSubcategoryDropdown();
+
       $("batchRecipe").innerHTML = recipesCache.length
         ? recipesCache.map((r) => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)}</option>`).join("")
-        : '<option value="">Нет рецептов — создайте во вкладке «Позиции и рецепты»</option>';
+        : '<option value="">Нет рецептов</option>';
 
       $("batchOutputCatalog").innerHTML = '<option value="">— Не пополнять склад автоматически —</option>' +
         items.map((it) => `<option value="${escapeHtml(it.id)}">${escapeHtml(it.product_name)}</option>`).join("");
 
       $("riRecipe").innerHTML = recipesCache.length
         ? recipesCache.map((r) => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)}</option>`).join("")
-        : '<option value="">Сначала создайте рецепт выше</option>';
+        : '<option value="">Сначала создайте рецепт</option>';
 
       $("riIngredient").innerHTML = raws.length
         ? raws.map((r) => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)} (${escapeHtml(r.unit)})</option>`).join("")
-        : '<option value="">Сначала добавьте ингредиент выше</option>';
+        : '<option value="">Сначала добавьте ингредиент</option>';
     }
 
     function renderRecipePreview() {
@@ -909,17 +1276,15 @@
         box.textContent = "Выберите рецепт, чтобы увидеть состав и граммовки.";
         return;
       }
-      const rec = recipesCache.find((r) => String(r.id) === String(recId));
       const lines = recipeItemsCache.filter((ri) => String(ri.recipe_id) === String(recId));
       if (!lines.length) {
-        box.innerHTML = `<b>${escapeHtml(rec ? rec.name : "")}</b><div class="muted" style="margin-top:4px;">Граммовки ещё не добавлены. Добавьте их во вкладке «Позиции и рецепты».</div>`;
+        box.innerHTML = '<div class="muted">Граммовки ещё не добавлены.</div>';
         return;
       }
       const itemsHtml = lines.map((ri) => {
         const ing = rawCache.find((x) => String(x.id) === String(ri.stock_item_id));
         const need = (Number(ri.amount || 0) * mult).toFixed(2);
-        const avail = ing ? Number(ing.quantity || 0).toFixed(2) : "0.00";
-        return `<li>${escapeHtml(ing ? ing.name : ri.stock_item_id)}: <b>${need}</b> ${escapeHtml(ri.unit || (ing && ing.unit) || "")} <span class="muted">(на складе: ${avail})</span></li>`;
+        return `<li>${escapeHtml(ing ? ing.name : ri.stock_item_id)}: <b>${need}</b> ${escapeHtml(ri.unit || (ing && ing.unit) || "")}</li>`;
       }).join("");
       box.innerHTML = `<b>Состав на ${mult} замес(а):</b><ul style="margin:6px 0 0 18px; padding:0;">${itemsHtml}</ul>`;
     }
@@ -928,6 +1293,13 @@
     $("batchCount").addEventListener("input", renderRecipePreview);
 
     function renderRecipesBuilderList() {
+      const treeWrap = $("categoriesTreeWrap");
+      const roots = categoriesCache.filter((c) => !c.parent_id);
+      treeWrap.innerHTML = roots.map((r) => {
+        const subs = categoriesCache.filter((s) => String(s.parent_id) === String(r.id));
+        return `<div style="margin-top:6px;"><b>${escapeHtml(r.name)}</b>: ${subs.length ? subs.map((s) => escapeHtml(s.name)).join(", ") : "подкатегорий пока нет"}</div>`;
+      }).join("");
+
       const wrap = $("recipesListWrap");
       if (!recipesCache.length) {
         wrap.innerHTML = '<div class="muted">Рецептов пока нет.</div>';
@@ -940,32 +1312,85 @@
               const ing = rawCache.find((x) => String(x.id) === String(ri.stock_item_id));
               return `${ing ? ing.name : "ингредиент"} — ${Number(ri.amount || 0)} ${ri.unit || (ing && ing.unit) || ""}`;
             }).join(", ")
-          : "ингредиенты пока не указаны";
-        return `<div class="subcard" style="margin-top:8px;">
-          <b>${escapeHtml(rec.name)}</b> ${rec.notes ? `<span class="muted">— ${escapeHtml(rec.notes)}</span>` : ""}
-          <div class="muted" style="margin-top:4px;">Состав: ${escapeHtml(ingText)}</div>
-        </div>`;
+          : "ингредиенты не указаны";
+        return `<div class="subcard" style="margin-top:8px;"><b>${escapeHtml(rec.name)}</b><div class="muted" style="margin-top:4px;">${escapeHtml(ingText)}</div></div>`;
       }).join("");
     }
 
-    function renderHistory(rows) {
+    function renderHistory() {
       const wrap = $("historyWrap");
-      if (!rows.length) {
+      if (!movementsCache.length) {
         wrap.innerHTML = '<div class="muted">Операций пока нет.</div>';
         return;
       }
-      let html = "<table><thead><tr><th>Тип</th><th>Кол-во (шт)</th><th>Кто</th><th>Комментарий</th></tr></thead><tbody>";
-      for (const r of rows) {
+      let html = "<table><thead><tr><th>Когда</th><th>Операция</th><th>Кол-во</th><th>Кто / детали</th></tr></thead><tbody>";
+      for (const r of movementsCache) {
         html += `<tr>
+          <td class="muted">${escapeHtml(formatDateTime(r.created_at))}</td>
           <td><b>${escapeHtml(r.movement_type || "")}</b></td>
           <td>${escapeHtml(String(r.quantity ?? ""))}</td>
-          <td class="muted">${escapeHtml(r.actor_login || "")}</td>
-          <td>${escapeHtml(r.note || r.ingredients_used || "")}</td>
+          <td>${escapeHtml(r.note || r.ingredients_used || r.actor_login || "")}</td>
         </tr>`;
       }
       html += "</tbody></table>";
       wrap.innerHTML = html;
     }
+
+    $("newSubcatForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const parent_id = $("subcatParent").value;
+      const name = $("subcatName").value.trim();
+      if (!name) return;
+
+      const newSub = { id: "sub-" + Date.now(), name, parent_id };
+      const savedDb = await sbFetch("/rest/v1/categories", { method: "POST", body: newSub }).catch(() => null);
+      if (!savedDb) {
+        const local = loadJson(LOCAL_CATS_KEY, []);
+        local.push(newSub);
+        saveJson(LOCAL_CATS_KEY, local);
+      }
+      $("subcatName").value = "";
+      showAlert("appAlert", "ok", `Подкатегория «${name}» добавлена.`);
+      await loadAllData();
+    });
+
+    $("newCatalogForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const product_name = $("catName").value.trim();
+        const category_id = $("catCategory").value || "cat-sklad";
+        const subcategory_id = $("catSubcategory").value || "";
+        const stock = Number($("catStock").value) || 0;
+        const min_threshold = Number($("catMin").value) || 0;
+
+        const created = await sbFetch("/rest/v1/catalog_items", {
+          method: "POST",
+          headers: { "Prefer": "return=representation" },
+          body: {
+            section: null,
+            product_name,
+            pack_label: null,
+            pack_value: 1,
+            pack_unit: "шт",
+            stock,
+            clinic_stock: 0,
+            min_threshold,
+            updated_at: new Date().toISOString()
+          }
+        });
+
+        const row = Array.isArray(created) ? created[0] : created;
+        if (row && row.id) setItemMeta(row.id, category_id, subcategory_id);
+
+        $("catName").value = "";
+        $("catStock").value = "0";
+        $("catMin").value = "0";
+        showAlert("appAlert", "ok", `Позиция «${product_name}» добавлена.`);
+        await loadAllData();
+      } catch (err) {
+        showAlert("appAlert", "err", "Не удалось добавить позицию: " + (err.message || err));
+      }
+    });
 
     $("clinicIncomeForm").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -976,30 +1401,20 @@
         const item = catalogCache.find((c) => String(c.id) === String(id));
         if (!item || qty <= 0) return;
 
-        const nextClinic = Number(item.clinic_stock || 0) + qty;
         await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, {
           method: "PATCH",
-          body: { clinic_stock: nextClinic, updated_at: new Date().toISOString() }
+          body: { clinic_stock: Number(item.clinic_stock || 0) + qty, updated_at: new Date().toISOString() }
         });
-
         await sbFetch("/rest/v1/stock_movements", {
           method: "POST",
-          body: {
-            movement_type: "clinic_income",
-            actor_login: currentUser.login,
-            actor_role: currentUser.role,
-            catalog_item_id: id,
-            quantity: qty,
-            note: note || "Поступление в клинику (шт)"
-          }
+          body: { movement_type: "clinic_income", actor_login: currentUser.login, actor_role: currentUser.role, catalog_item_id: id, quantity: qty, note: note || "Поступление в клинику (шт)" }
         });
-
         $("clinicInQty").value = "";
         $("clinicInNote").value = "";
         showAlert("appAlert", "ok", `В клинику добавлено ${formatCount(qty)} шт.`);
         await loadAllData();
       } catch (err) {
-        showAlert("appAlert", "err", "Ошибка прихода в клинику: " + (err.message || err));
+        showAlert("appAlert", "err", "Ошибка: " + (err.message || err));
       }
     });
 
@@ -1012,32 +1427,21 @@
         const item = catalogCache.find((c) => String(c.id) === String(id));
         if (!item || nextClinic < 0) return;
 
-        const prevClinic = Number(item.clinic_stock || 0);
-        const diff = nextClinic - prevClinic;
-
+        const diff = nextClinic - Number(item.clinic_stock || 0);
         await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, {
           method: "PATCH",
           body: { clinic_stock: nextClinic, updated_at: new Date().toISOString() }
         });
-
         await sbFetch("/rest/v1/stock_movements", {
           method: "POST",
-          body: {
-            movement_type: "clinic_set",
-            actor_login: currentUser.login,
-            actor_role: currentUser.role,
-            catalog_item_id: id,
-            quantity: diff,
-            note: note || `Установлен остаток в клинике: ${formatCount(nextClinic)} шт`
-          }
+          body: { movement_type: "clinic_set", actor_login: currentUser.login, actor_role: currentUser.role, catalog_item_id: id, quantity: diff, note: note || `Остаток в клинике: ${formatCount(nextClinic)} шт` }
         });
-
         $("clinicSetQty").value = "";
         $("clinicSetNote").value = "";
         showAlert("appAlert", "ok", `Остаток в клинике обновлён: ${formatCount(nextClinic)} шт.`);
         await loadAllData();
       } catch (err) {
-        showAlert("appAlert", "err", "Ошибка обновления остатка клиники: " + (err.message || err));
+        showAlert("appAlert", "err", "Ошибка: " + (err.message || err));
       }
     });
 
@@ -1050,30 +1454,20 @@
         const item = catalogCache.find((c) => String(c.id) === String(id));
         if (!item || qty <= 0) return;
 
-        const nextClinic = Math.max(0, Number(item.clinic_stock || 0) - qty);
         await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, {
           method: "PATCH",
-          body: { clinic_stock: nextClinic, updated_at: new Date().toISOString() }
+          body: { clinic_stock: Math.max(0, Number(item.clinic_stock || 0) - qty), updated_at: new Date().toISOString() }
         });
-
         await sbFetch("/rest/v1/stock_movements", {
           method: "POST",
-          body: {
-            movement_type: "clinic_out",
-            actor_login: currentUser.login,
-            actor_role: currentUser.role,
-            catalog_item_id: id,
-            quantity: qty,
-            note: note || "Расход в клинике (шт)"
-          }
+          body: { movement_type: "clinic_out", actor_login: currentUser.login, actor_role: currentUser.role, catalog_item_id: id, quantity: qty, note: note || "Расход в клинике (шт)" }
         });
-
         $("clinicOutQty").value = "";
         $("clinicOutNote").value = "";
         showAlert("appAlert", "ok", `Списано из клиники: ${formatCount(qty)} шт.`);
         await loadAllData();
       } catch (err) {
-        showAlert("appAlert", "err", "Ошибка расхода в клинике: " + (err.message || err));
+        showAlert("appAlert", "err", "Ошибка: " + (err.message || err));
       }
     });
 
@@ -1088,45 +1482,28 @@
 
         if (type === "raw") {
           const item = rawCache.find((x) => String(x.id) === String(id));
-          const nextQty = Number(item.quantity || 0) + qty;
           await sbFetch(`/rest/v1/stock_items?id=eq.${encodeURIComponent(id)}`, {
             method: "PATCH",
-            body: { quantity: nextQty, updated_at: new Date().toISOString() }
+            body: { quantity: Number(item.quantity || 0) + qty, updated_at: new Date().toISOString() }
           });
           await sbFetch("/rest/v1/stock_movements", {
             method: "POST",
-            body: {
-              movement_type: "income_raw",
-              actor_login: currentUser.login,
-              actor_role: currentUser.role,
-              quantity: qty,
-              ingredients_used: `${item.name} (+${qty} ${item.unit || ""})`,
-              note
-            }
+            body: { movement_type: "income_raw", actor_login: currentUser.login, actor_role: currentUser.role, quantity: qty, ingredients_used: `${item.name} (+${qty} ${item.unit || ""})`, note }
           });
         } else {
           const item = catalogCache.find((x) => String(x.id) === String(id));
-          const nextStock = Number(item.stock || 0) + qty;
           await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, {
             method: "PATCH",
-            body: { stock: nextStock, updated_at: new Date().toISOString() }
+            body: { stock: Number(item.stock || 0) + qty, updated_at: new Date().toISOString() }
           });
           await sbFetch("/rest/v1/stock_movements", {
             method: "POST",
-            body: {
-              movement_type: "income",
-              actor_login: currentUser.login,
-              actor_role: currentUser.role,
-              catalog_item_id: id,
-              quantity: qty,
-              note
-            }
+            body: { movement_type: "income", actor_login: currentUser.login, actor_role: currentUser.role, catalog_item_id: id, quantity: qty, note }
           });
         }
-
         $("incomeQty").value = "";
         $("incomeNote").value = "";
-        showAlert("appAlert", "ok", `Приход на склад (${formatCount(qty)} шт) успешно проведён.`);
+        showAlert("appAlert", "ok", `Приход (${formatCount(qty)} шт) проведён.`);
         await loadAllData();
       } catch (err) {
         showAlert("appAlert", "err", "Ошибка прихода: " + (err.message || err));
@@ -1150,10 +1527,9 @@
           const ing = rawCache.find((x) => String(x.id) === String(ri.stock_item_id));
           const need = Number(ri.amount || 0) * mult;
           if (ing) {
-            const nextQty = Number(ing.quantity || 0) - need;
             await sbFetch(`/rest/v1/stock_items?id=eq.${encodeURIComponent(ing.id)}`, {
               method: "PATCH",
-              body: { quantity: nextQty, updated_at: new Date().toISOString() }
+              body: { quantity: Number(ing.quantity || 0) - need, updated_at: new Date().toISOString() }
             });
             usedSummary.push(`${ing.name}: -${need.toFixed(2)} ${ri.unit || ing.unit || ""}`);
           }
@@ -1162,29 +1538,19 @@
         if (outCatId) {
           const catItem = catalogCache.find((c) => String(c.id) === String(outCatId));
           if (catItem) {
-            const nextStock = Number(catItem.stock || 0) + mult;
             await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(catItem.id)}`, {
               method: "PATCH",
-              body: { stock: nextStock, updated_at: new Date().toISOString() }
+              body: { stock: Number(catItem.stock || 0) + mult, updated_at: new Date().toISOString() }
             });
           }
         }
 
         await sbFetch("/rest/v1/stock_movements", {
           method: "POST",
-          body: {
-            movement_type: "batch",
-            actor_login: currentUser.login,
-            actor_role: currentUser.role,
-            catalog_item_id: outCatId || null,
-            quantity: mult,
-            ingredients_used: `Рецепт «${rec ? rec.name : ""}»: ${usedSummary.join("; ")}`,
-            note
-          }
+          body: { movement_type: "batch", actor_login: currentUser.login, actor_role: currentUser.role, catalog_item_id: outCatId || null, quantity: mult, ingredients_used: `Рецепт «${rec ? rec.name : ""}»: ${usedSummary.join("; ")}`, note }
         });
-
         $("batchNote").value = "";
-        showAlert("appAlert", "ok", "Замес выполнен и записан в историю.");
+        showAlert("appAlert", "ok", "Замес выполнен.");
         await loadAllData();
       } catch (err) {
         showAlert("appAlert", "err", "Ошибка замеса: " + (err.message || err));
@@ -1201,144 +1567,62 @@
         const item = catalogCache.find((c) => String(c.id) === String(id));
         if (!item || qty <= 0) return;
 
-        const nextStock = Number(item.stock || 0) - qty;
-        const patchBody = { stock: nextStock, updated_at: new Date().toISOString() };
-        if (dest === "clinic") {
-          patchBody.clinic_stock = Number(item.clinic_stock || 0) + qty;
-        }
+        const patchBody = { stock: Number(item.stock || 0) - qty, updated_at: new Date().toISOString() };
+        if (dest === "clinic") patchBody.clinic_stock = Number(item.clinic_stock || 0) + qty;
 
-        await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, {
-          method: "PATCH",
-          body: patchBody
-        });
-
+        await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: patchBody });
         await sbFetch("/rest/v1/stock_movements", {
           method: "POST",
-          body: {
-            movement_type: dest === "clinic" ? "to_clinic" : "shipment",
-            actor_login: currentUser.login,
-            actor_role: currentUser.role,
-            catalog_item_id: id,
-            quantity: qty,
-            note: note || (dest === "clinic" ? "Отгрузка со склада в клинику (шт)" : "Отгрузка со склада (шт)")
-          }
+          body: { movement_type: dest === "clinic" ? "to_clinic" : "shipment", actor_login: currentUser.login, actor_role: currentUser.role, catalog_item_id: id, quantity: qty, note: note || (dest === "clinic" ? "Отгрузка в клинику (шт)" : "Отгрузка со склада (шт)") }
         });
-
         $("shipQty").value = "";
         $("shipNote").value = "";
-        showAlert(
-          "appAlert",
-          "ok",
-          dest === "clinic"
-            ? `Отгружено в клинику ${formatCount(qty)} шт — остаток в клинике автоматически увеличен.`
-            : `Отгрузка ${formatCount(qty)} шт проведена.`
-        );
+        showAlert("appAlert", "ok", `Отгрузка (${formatCount(qty)} шт) проведена.`);
         await loadAllData();
       } catch (err) {
         showAlert("appAlert", "err", "Ошибка отгрузки: " + (err.message || err));
       }
     });
 
-    $("newCatalogForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      try {
-        const product_name = $("catName").value.trim();
-        const stock = Number($("catStock").value) || 0;
-        const min_threshold = Number($("catMin").value) || 0;
-
-        await sbFetch("/rest/v1/catalog_items", {
-          method: "POST",
-          body: {
-            section: null,
-            product_name,
-            pack_label: null,
-            pack_value: 1,
-            pack_unit: "шт",
-            stock,
-            clinic_stock: 0,
-            min_threshold,
-            updated_at: new Date().toISOString()
-          }
-        });
-
-        $("catName").value = "";
-        $("catStock").value = "0";
-        $("catMin").value = "0";
-        showAlert("appAlert", "ok", `Позиция «${product_name}» добавлена.`);
-        await loadAllData();
-      } catch (err) {
-        showAlert("appAlert", "err", "Не удалось добавить позицию: " + (err.message || err));
-      }
-    });
-
     $("newRawForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       try {
-        const name = $("rawName").value.trim();
-        const quantity = Number($("rawQty").value) || 0;
-        const unit = $("rawUnit").value;
-        const min_threshold = Number($("rawMin").value) || 0;
-
         await sbFetch("/rest/v1/stock_items", {
           method: "POST",
-          body: {
-            name,
-            quantity,
-            unit,
-            min_threshold,
-            updated_at: new Date().toISOString()
-          }
+          body: { name: $("rawName").value.trim(), quantity: Number($("rawQty").value) || 0, unit: $("rawUnit").value, min_threshold: Number($("rawMin").value) || 0, updated_at: new Date().toISOString() }
         });
-
-        $("rawName").value = "";
-        $("rawQty").value = "0";
-        $("rawMin").value = "0";
-        showAlert("appAlert", "ok", `Ингредиент «${name}» добавлен на склад.`);
+        $("rawName").value = ""; $("rawQty").value = "0"; $("rawMin").value = "0";
+        showAlert("appAlert", "ok", "Ингредиент добавлен.");
         await loadAllData();
       } catch (err) {
-        showAlert("appAlert", "err", "Не удалось добавить ингредиент: " + (err.message || err));
+        showAlert("appAlert", "err", "Ошибка: " + (err.message || err));
       }
     });
 
     $("newRecipeForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       try {
-        const name = $("recName").value.trim();
-        const notes = $("recNotes").value.trim() || null;
-
-        await sbFetch("/rest/v1/recipes", {
-          method: "POST",
-          body: { name, notes }
-        });
-
+        await sbFetch("/rest/v1/recipes", { method: "POST", body: { name: $("recName").value.trim(), notes: null } });
         $("recName").value = "";
-        $("recNotes").value = "";
-        showAlert("appAlert", "ok", `Рецепт «${name}» создан. Теперь добавьте к нему граммовки ниже.`);
+        showAlert("appAlert", "ok", "Рецепт создан.");
         await loadAllData();
       } catch (err) {
-        showAlert("appAlert", "err", "Не удалось создать рецепт: " + (err.message || err));
+        showAlert("appAlert", "err", "Ошибка: " + (err.message || err));
       }
     });
 
     $("addRecipeItemForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       try {
-        const recipe_id = $("riRecipe").value;
-        const stock_item_id = $("riIngredient").value;
-        const amount = Number($("riAmount").value);
-        const unit = $("riUnit").value;
-        if (!recipe_id || !stock_item_id || amount <= 0) return;
-
         await sbFetch("/rest/v1/recipe_items", {
           method: "POST",
-          body: { recipe_id, stock_item_id, amount, unit }
+          body: { recipe_id: $("riRecipe").value, stock_item_id: $("riIngredient").value, amount: Number($("riAmount").value), unit: $("riUnit").value }
         });
-
         $("riAmount").value = "";
-        showAlert("appAlert", "ok", "Граммовка сохранена в рецепт.");
+        showAlert("appAlert", "ok", "Граммовка сохранена.");
         await loadAllData();
       } catch (err) {
-        showAlert("appAlert", "err", "Не удалось сохранить граммовку: " + (err.message || err));
+        showAlert("appAlert", "err", "Ошибка: " + (err.message || err));
       }
     });
 
@@ -1356,13 +1640,10 @@
     }
 
     try {
-      const saved = localStorage.getItem(SESSION_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed && parsed.id) {
-          currentUser = parsed;
-          enterApp();
-        }
+      const saved = loadJson(SESSION_KEY, null);
+      if (saved && saved.id) {
+        currentUser = saved;
+        enterApp();
       }
     } catch (_) {}
   </script>
