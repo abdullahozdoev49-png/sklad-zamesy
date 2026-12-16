@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Склад и замесы</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#1D252D" />
@@ -117,7 +117,6 @@
     }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
 
-    /* Тёмная плашка-кнопка для быстрого изменения количества штук */
     button.qty-pill-btn {
       display: inline-flex;
       align-items: center;
@@ -351,7 +350,7 @@
         <div class="between">
           <div>
             <h2>Склад — категории, остатки и заказы</h2>
-            <div class="muted">Нажмите на тёмную плашку штук, чтобы быстро изменить количество, или «Редактировать» для правки самой позиции.</div>
+            <div class="muted">Нажмите на тёмную плашку штук, чтобы быстро изменить количество, или «Редактировать позицию» для правки самой позиции.</div>
           </div>
           <button type="button" id="quickAddStockItemBtn" class="sm">+ Добавить позицию</button>
         </div>
@@ -499,7 +498,7 @@
         </div>
       </div>
 
-      <!-- КЛИНИКА: СВЕРКА ОСТАТКОВ, ЗАКАЗЫ И УЧЁТ -->
+      <!-- КЛИНИКА -->
       <div id="tab-clinic" class="card hidden">
         <h2>Клиника — остатки, сверка и заказы (в штуках)</h2>
         <div class="muted">Здесь работник клиники видит, что сейчас есть в клинике, сверяет остатки, фиксирует приход/расход и отправляет заказы на склад.</div>
@@ -932,6 +931,39 @@
       });
     }
 
+    async function recordMovement(movementType, quantity, note) {
+      const entry = {
+        created_at: new Date().toISOString(),
+        movement_type: movementType,
+        quantity,
+        note: note || ""
+      };
+      movementsCache.unshift(entry);
+      try {
+        await sbFetch("/rest/v1/stock_movements", {
+          method: "POST",
+          body: {
+            movement_type: movementType,
+            quantity,
+            note: note || null,
+            actor_login: currentUser ? currentUser.login : null,
+            created_at: entry.created_at
+          }
+        });
+      } catch (err) {
+        showAlert("appAlert", "info", "Операция учтена, но запись в журнал БД не прошла: " + (err.message || err));
+      }
+    }
+
+    function parsePositiveQty(rawVal, label = "Количество") {
+      const num = Number(rawVal);
+      if (!Number.isFinite(num) || num <= 0) {
+        showAlert("appAlert", "err", `${label} должно быть больше 0.`);
+        return null;
+      }
+      return num;
+    }
+
     function getItemMetaMap() {
       return loadJson(LOCAL_ITEM_META_KEY, {});
     }
@@ -1049,7 +1081,6 @@
       }
     });
 
-    // Чёткое разделение ролей без пересечений
     function inferRoleFromInput(login, roleHint) {
       const l = String(login || "").toLowerCase().trim();
       const r = String(roleHint || "").toLowerCase().trim();
@@ -1176,12 +1207,6 @@
       currentUser = null;
       try {
         localStorage.removeItem(SESSION_KEY);
-        localStorage.removeItem("sklad_zamesy_session_v12");
-        localStorage.removeItem("sklad_zamesy_session_v13");
-        localStorage.removeItem("sklad_zamesy_session_v14");
-        localStorage.removeItem("sklad_zamesy_session_v15");
-        localStorage.removeItem("sklad_zamesy_session_v16");
-        localStorage.removeItem("sklad_zamesy_session_v17");
       } catch (_) {}
       $("loginInput").value = "";
       $("passwordInput").value = "";
@@ -1237,23 +1262,27 @@
       return d.toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
     }
 
-    // Быстрое изменение штук по нажатию на тёмную плашку-кнопку
     async function saveQuickCatalogQty(itemId, field, nextVal) {
-      const cleanVal = Math.max(0, Number(nextVal) || 0);
-      const overrides = loadJson(LOCAL_STOCK_OVERRIDES_KEY, {});
-      overrides[String(itemId)] = Object.assign({}, overrides[String(itemId)] || {}, {
-        [field]: cleanVal
-      });
-      saveJson(LOCAL_STOCK_OVERRIDES_KEY, overrides);
+      const num = Number(nextVal);
+      if (!Number.isFinite(num) || num < 0) {
+        showAlert("appAlert", "err", "Количество не может быть отрицательным.");
+        return;
+      }
 
-      await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(itemId)}`, {
-        method: "PATCH",
-        body: { [field]: cleanVal, updated_at: new Date().toISOString() }
-      }).catch(() => {});
-
-      inlineQtyEditorKey = null;
-      showAlert("appAlert", "ok", `Количество обновлено: ${formatCount(cleanVal)} шт.`);
-      refreshAllViews();
+      try {
+        await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(itemId)}`, {
+          method: "PATCH",
+          body: { [field]: num, updated_at: new Date().toISOString() }
+        });
+        const overrides = loadJson(LOCAL_STOCK_OVERRIDES_KEY, {});
+        overrides[String(itemId)] = Object.assign({}, overrides[String(itemId)] || {}, { [field]: num });
+        saveJson(LOCAL_STOCK_OVERRIDES_KEY, overrides);
+        inlineQtyEditorKey = null;
+        showAlert("appAlert", "ok", `Количество обновлено в базе: ${formatCount(num)} шт.`);
+        await loadAllData();
+      } catch (err) {
+        showAlert("appAlert", "err", "Не удалось сохранить количество в БД: " + (err.message || err));
+      }
     }
 
     function renderQtyButtonCell(editorKey, currentQty, isLow, fieldName, itemId) {
@@ -1327,7 +1356,6 @@
       }
     }
 
-    // Быстрое добавление новой позиции на складе
     $("quickAddStockItemBtn").addEventListener("click", () => {
       $("quickAddStockBox").classList.toggle("hidden");
     });
@@ -1343,34 +1371,33 @@
       const min_threshold = Math.max(0, Number($("qStockMin").value) || 0);
       if (!product_name) return;
 
-      const created = await sbFetch("/rest/v1/catalog_items", {
-        method: "POST",
-        headers: { "Prefer": "return=representation" },
-        body: {
-          section: null,
-          product_name,
-          pack_label: null,
-          pack_value: 1,
-          pack_unit: "шт",
-          stock,
-          clinic_stock: 0,
-          min_threshold,
-          updated_at: new Date().toISOString()
-        }
-      }).catch(() => null);
-
-      const row = Array.isArray(created) ? created[0] : created;
-      const itemId = (row && row.id) ? row.id : ("local-item-" + Date.now());
-      if (!row) {
-        catalogCache.push({ id: itemId, product_name, stock, clinic_stock: 0, min_threshold });
+      try {
+        const created = await sbFetch("/rest/v1/catalog_items", {
+          method: "POST",
+          headers: { "Prefer": "return=representation" },
+          body: {
+            section: null,
+            product_name,
+            pack_label: null,
+            pack_value: 1,
+            pack_unit: "шт",
+            stock,
+            clinic_stock: 0,
+            min_threshold,
+            updated_at: new Date().toISOString()
+          }
+        });
+        const row = Array.isArray(created) ? created[0] : created;
+        if (row && row.id) setItemMeta(row.id, category_id, "");
+        $("qStockName").value = "";
+        $("qStockQty").value = "0";
+        $("qStockMin").value = "0";
+        $("quickAddStockBox").classList.add("hidden");
+        showAlert("appAlert", "ok", `Позиция «${product_name}» добавлена в базу.`);
+        await loadAllData();
+      } catch (err) {
+        showAlert("appAlert", "err", "Ошибка добавления позиции: " + (err.message || err));
       }
-      setItemMeta(itemId, category_id, "");
-      $("qStockName").value = "";
-      $("qStockQty").value = "0";
-      $("qStockMin").value = "0";
-      $("quickAddStockBox").classList.add("hidden");
-      showAlert("appAlert", "ok", `Позиция «${product_name}» добавлена.`);
-      refreshAllViews();
     });
 
     $("toggleStockEditBtn").addEventListener("click", () => {
@@ -1471,36 +1498,28 @@
             const nextSub = tr.querySelector(".ed-sub").value;
             const nextQty = Number(tr.querySelector(".ed-qty").value) || 0;
             const nextClinicQty = Math.max(0, Number(tr.querySelector(".ed-cqty").value) || 0);
-            const nextMin = Number(tr.querySelector(".ed-min").value) || 0;
+            const nextMin = Math.max(0, Number(tr.querySelector(".ed-min").value) || 0);
             if (!nextName) return;
 
-            const overrides = loadJson(LOCAL_STOCK_OVERRIDES_KEY, {});
-            overrides[String(id)] = {
-              product_name: nextName,
-              category_id: nextCat,
-              subcategory_id: nextSub,
-              stock: nextQty,
-              clinic_stock: nextClinicQty,
-              min_threshold: nextMin
-            };
-            saveJson(LOCAL_STOCK_OVERRIDES_KEY, overrides);
-            setItemMeta(id, nextCat, nextSub);
-
-            await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, {
-              method: "PATCH",
-              body: {
-                product_name: nextName,
-                stock: nextQty,
-                clinic_stock: nextClinicQty,
-                min_threshold: nextMin,
-                updated_at: new Date().toISOString()
-              }
-            }).catch(() => {});
-
-            isEditingStock = false;
-            $("toggleStockEditBtn").textContent = "Редактировать позицию";
-            showAlert("appAlert", "ok", `Позиция «${nextName}» обновлена.`);
-            refreshAllViews();
+            try {
+              await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, {
+                method: "PATCH",
+                body: {
+                  product_name: nextName,
+                  stock: nextQty,
+                  clinic_stock: nextClinicQty,
+                  min_threshold: nextMin,
+                  updated_at: new Date().toISOString()
+                }
+              });
+              setItemMeta(id, nextCat, nextSub);
+              isEditingStock = false;
+              $("toggleStockEditBtn").textContent = "Редактировать позицию";
+              showAlert("appAlert", "ok", `Позиция «${nextName}» обновлена.`);
+              await loadAllData();
+            } catch (err) {
+              showAlert("appAlert", "err", "Ошибка сохранения позиции: " + (err.message || err));
+            }
           });
         });
       }
@@ -1513,7 +1532,6 @@
       }
     }
 
-    // Быстрое добавление тары/упаковки
     $("quickAddPackBtn").addEventListener("click", () => {
       $("quickAddPackBox").classList.toggle("hidden");
     });
@@ -1529,34 +1547,33 @@
       const min_threshold = Math.max(0, Number($("qPackMin").value) || 0);
       if (!product_name) return;
 
-      const created = await sbFetch("/rest/v1/catalog_items", {
-        method: "POST",
-        headers: { "Prefer": "return=representation" },
-        body: {
-          section: "packaging",
-          product_name,
-          pack_label: null,
-          pack_value: 1,
-          pack_unit: "шт",
-          stock,
-          clinic_stock: 0,
-          min_threshold,
-          updated_at: new Date().toISOString()
-        }
-      }).catch(() => null);
-
-      const row = Array.isArray(created) ? created[0] : created;
-      const itemId = (row && row.id) ? row.id : ("local-pack-" + Date.now());
-      if (!row) {
-        catalogCache.push({ id: itemId, product_name, stock, clinic_stock: 0, min_threshold });
+      try {
+        const created = await sbFetch("/rest/v1/catalog_items", {
+          method: "POST",
+          headers: { "Prefer": "return=representation" },
+          body: {
+            section: "packaging",
+            product_name,
+            pack_label: null,
+            pack_value: 1,
+            pack_unit: "шт",
+            stock,
+            clinic_stock: 0,
+            min_threshold,
+            updated_at: new Date().toISOString()
+          }
+        });
+        const row = Array.isArray(created) ? created[0] : created;
+        if (row && row.id) setItemMeta(row.id, "cat-tara", subcategory_id);
+        $("qPackName").value = "";
+        $("qPackQty").value = "0";
+        $("qPackMin").value = "0";
+        $("quickAddPackBox").classList.add("hidden");
+        showAlert("appAlert", "ok", `Позиция тары/упаковки «${product_name}» добавлена.`);
+        await loadAllData();
+      } catch (err) {
+        showAlert("appAlert", "err", "Ошибка добавления тары/упаковки: " + (err.message || err));
       }
-      setItemMeta(itemId, "cat-tara", subcategory_id);
-      $("qPackName").value = "";
-      $("qPackQty").value = "0";
-      $("qPackMin").value = "0";
-      $("quickAddPackBox").classList.add("hidden");
-      showAlert("appAlert", "ok", `Позиция тары/упаковки «${product_name}» добавлена.`);
-      refreshAllViews();
     });
 
     $("togglePackEditBtn").addEventListener("click", () => {
@@ -1644,29 +1661,22 @@
             const nextName = tr.querySelector(".ed-pname").value.trim();
             const nextSub = tr.querySelector(".ed-psub").value;
             const nextQty = Number(tr.querySelector(".ed-pqty").value) || 0;
-            const nextMin = Number(tr.querySelector(".ed-pmin").value) || 0;
+            const nextMin = Math.max(0, Number(tr.querySelector(".ed-pmin").value) || 0);
             if (!nextName) return;
 
-            const overrides = loadJson(LOCAL_STOCK_OVERRIDES_KEY, {});
-            overrides[String(id)] = Object.assign({}, overrides[String(id)] || {}, {
-              product_name: nextName,
-              category_id: "cat-tara",
-              subcategory_id: nextSub,
-              stock: nextQty,
-              min_threshold: nextMin
-            });
-            saveJson(LOCAL_STOCK_OVERRIDES_KEY, overrides);
-            setItemMeta(id, "cat-tara", nextSub);
-
-            await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, {
-              method: "PATCH",
-              body: { product_name: nextName, stock: nextQty, min_threshold: nextMin, updated_at: new Date().toISOString() }
-            }).catch(() => {});
-
-            isEditingPack = false;
-            $("togglePackEditBtn").textContent = "Редактировать позицию";
-            showAlert("appAlert", "ok", `Позиция тары/упаковки «${nextName}» обновлена.`);
-            refreshAllViews();
+            try {
+              await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, {
+                method: "PATCH",
+                body: { product_name: nextName, stock: nextQty, min_threshold: nextMin, updated_at: new Date().toISOString() }
+              });
+              setItemMeta(id, "cat-tara", nextSub);
+              isEditingPack = false;
+              $("togglePackEditBtn").textContent = "Редактировать позицию";
+              showAlert("appAlert", "ok", `Позиция тары/упаковки «${nextName}» обновлена.`);
+              await loadAllData();
+            } catch (err) {
+              showAlert("appAlert", "err", "Ошибка сохранения тары/упаковки: " + (err.message || err));
+            }
           });
         });
       }
@@ -1679,63 +1689,55 @@
     $("packIncomeForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const id = $("packInItem").value;
-      const qty = Number($("packInQty").value);
+      const qty = parsePositiveQty($("packInQty").value);
       const note = $("packInNote").value.trim();
       const item = getPackagingItems().find((c) => String(c.id) === String(id));
-      if (!item || qty <= 0) return;
+      if (!item || !qty) return;
 
       const nextQty = Number(item.stock || 0) + qty;
-      const overrides = loadJson(LOCAL_STOCK_OVERRIDES_KEY, {});
-      overrides[String(id)] = Object.assign({}, overrides[String(id)] || {}, { stock: nextQty });
-      saveJson(LOCAL_STOCK_OVERRIDES_KEY, overrides);
-
-      await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, {
-        method: "PATCH",
-        body: { stock: nextQty, updated_at: new Date().toISOString() }
-      }).catch(() => {});
-
-      movementsCache.unshift({
-        created_at: new Date().toISOString(),
-        movement_type: "Тара/упаковка: приход",
-        quantity: qty,
-        note: note || `${item.product_name} (+${qty} шт)`
-      });
-
-      $("packInQty").value = "";
-      $("packInNote").value = "";
-      showAlert("appAlert", "ok", `Добавлено ${formatCount(qty)} шт.`);
-      refreshAllViews();
+      try {
+        await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, {
+          method: "PATCH",
+          body: { stock: nextQty, updated_at: new Date().toISOString() }
+        });
+        await recordMovement("Тара/упаковка: приход", qty, note || `${item.product_name} (+${qty} шт)`);
+        $("packInQty").value = "";
+        $("packInNote").value = "";
+        showAlert("appAlert", "ok", `Добавлено ${formatCount(qty)} шт.`);
+        await loadAllData();
+      } catch (err) {
+        showAlert("appAlert", "err", "Ошибка прихода тары: " + (err.message || err));
+      }
     });
 
     $("packOutForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const id = $("packOutItem").value;
-      const qty = Number($("packOutQty").value);
+      const qty = parsePositiveQty($("packOutQty").value);
       const note = $("packOutNote").value.trim();
       const item = getPackagingItems().find((c) => String(c.id) === String(id));
-      if (!item || qty <= 0) return;
+      if (!item || !qty) return;
 
-      const nextQty = Math.max(0, Number(item.stock || 0) - qty);
-      const overrides = loadJson(LOCAL_STOCK_OVERRIDES_KEY, {});
-      overrides[String(id)] = Object.assign({}, overrides[String(id)] || {}, { stock: nextQty });
-      saveJson(LOCAL_STOCK_OVERRIDES_KEY, overrides);
+      const cur = Number(item.stock || 0);
+      if (qty > cur) {
+        showAlert("appAlert", "err", `На остатке только ${formatCount(cur)} шт. Нельзя списать ${formatCount(qty)} шт.`);
+        return;
+      }
 
-      await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, {
-        method: "PATCH",
-        body: { stock: nextQty, updated_at: new Date().toISOString() }
-      }).catch(() => {});
-
-      movementsCache.unshift({
-        created_at: new Date().toISOString(),
-        movement_type: "Тара/упаковка: расход",
-        quantity: qty,
-        note: note || `${item.product_name} (-${qty} шт)`
-      });
-
-      $("packOutQty").value = "";
-      $("packOutNote").value = "";
-      showAlert("appAlert", "ok", `Списано/выдано ${formatCount(qty)} шт.`);
-      refreshAllViews();
+      const nextQty = cur - qty;
+      try {
+        await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, {
+          method: "PATCH",
+          body: { stock: nextQty, updated_at: new Date().toISOString() }
+        });
+        await recordMovement("Тара/упаковка: расход", qty, note || `${item.product_name} (-${qty} шт)`);
+        $("packOutQty").value = "";
+        $("packOutNote").value = "";
+        showAlert("appAlert", "ok", `Списано/выдано ${formatCount(qty)} шт.`);
+        await loadAllData();
+      } catch (err) {
+        showAlert("appAlert", "err", "Ошибка списания тары: " + (err.message || err));
+      }
     });
 
     $("toggleRawEditBtn").addEventListener("click", () => {
@@ -1793,22 +1795,21 @@
             const id = tr.dataset.rawRowId;
             const nextName = tr.querySelector(".ed-raw-name").value.trim();
             const nextQty = Number(tr.querySelector(".ed-raw-qty").value) || 0;
-            const nextMin = Number(tr.querySelector(".ed-raw-min").value) || 0;
+            const nextMin = Math.max(0, Number(tr.querySelector(".ed-raw-min").value) || 0);
             if (!nextName) return;
 
-            const overrides = loadJson(LOCAL_RAW_OVERRIDES_KEY, {});
-            overrides[String(id)] = { name: nextName, quantity: nextQty, min_threshold: nextMin };
-            saveJson(LOCAL_RAW_OVERRIDES_KEY, overrides);
-
-            await sbFetch(`/rest/v1/stock_items?id=eq.${encodeURIComponent(id)}`, {
-              method: "PATCH",
-              body: { name: nextName, quantity: nextQty, min_threshold: nextMin, updated_at: new Date().toISOString() }
-            }).catch(() => {});
-
-            isEditingRaw = false;
-            $("toggleRawEditBtn").textContent = "Редактировать позицию";
-            showAlert("appAlert", "ok", `Позиция «${nextName}» обновлена.`);
-            refreshAllViews();
+            try {
+              await sbFetch(`/rest/v1/stock_items?id=eq.${encodeURIComponent(id)}`, {
+                method: "PATCH",
+                body: { name: nextName, quantity: nextQty, min_threshold: nextMin, updated_at: new Date().toISOString() }
+              });
+              isEditingRaw = false;
+              $("toggleRawEditBtn").textContent = "Редактировать позицию";
+              showAlert("appAlert", "ok", `Позиция «${nextName}» обновлена.`);
+              await loadAllData();
+            } catch (err) {
+              showAlert("appAlert", "err", "Ошибка сохранения сырья: " + (err.message || err));
+            }
           });
         });
       }
@@ -1876,22 +1877,18 @@
             const nextClinic = Math.max(0, Number(tr.querySelector(".ed-clinic-qty").value) || 0);
             if (!nextName) return;
 
-            const overrides = loadJson(LOCAL_STOCK_OVERRIDES_KEY, {});
-            overrides[String(id)] = Object.assign({}, overrides[String(id)] || {}, {
-              product_name: nextName,
-              clinic_stock: nextClinic
-            });
-            saveJson(LOCAL_STOCK_OVERRIDES_KEY, overrides);
-
-            await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, {
-              method: "PATCH",
-              body: { product_name: nextName, clinic_stock: nextClinic, updated_at: new Date().toISOString() }
-            }).catch(() => {});
-
-            isEditingClinic = false;
-            $("toggleClinicEditBtn").textContent = "Редактировать / Сверить";
-            showAlert("appAlert", "ok", `Сохранено: «${nextName}», в клинике ${formatCount(nextClinic)} шт.`);
-            refreshAllViews();
+            try {
+              await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, {
+                method: "PATCH",
+                body: { product_name: nextName, clinic_stock: nextClinic, updated_at: new Date().toISOString() }
+              });
+              isEditingClinic = false;
+              $("toggleClinicEditBtn").textContent = "Редактировать / Сверить";
+              showAlert("appAlert", "ok", `Сохранено: «${nextName}», в клинике ${formatCount(nextClinic)} шт.`);
+              await loadAllData();
+            } catch (err) {
+              showAlert("appAlert", "err", "Ошибка сохранения по клинике: " + (err.message || err));
+            }
           });
         });
       }
@@ -1913,51 +1910,50 @@
       const ord = ordersCache.find((o) => String(o.id) === String(orderId));
       if (!ord) return;
       const prevStatus = ord.status || "new";
-      ord.status = nextStatus;
-      ord.updated_at = new Date().toISOString();
 
-      if (nextStatus === "assembled" && prevStatus !== "assembled") {
-        const list = Array.isArray(ord.items) && ord.items.length
-          ? ord.items
-          : [{ catalog_item_id: ord.catalog_item_id, product_name: ord.product_name, quantity: ord.quantity }];
+      try {
+        if (nextStatus === "assembled" && prevStatus !== "assembled") {
+          const list = Array.isArray(ord.items) && ord.items.length
+            ? ord.items
+            : [{ catalog_item_id: ord.catalog_item_id, product_name: ord.product_name, quantity: ord.quantity }];
 
-        const overrides = loadJson(LOCAL_STOCK_OVERRIDES_KEY, {});
-        for (const line of list) {
-          const qty = Number(line.quantity || 0);
-          if (!qty) continue;
-          const catItem = getUniqueCatalogItems().find((c) => String(c.id) === String(line.catalog_item_id) || c.product_name === line.product_name);
-          if (catItem) {
-            const nextStock = Math.max(0, Number(catItem.stock || 0) - qty);
-            const nextClinic = Number(catItem.clinic_stock || 0) + qty;
-            overrides[String(catItem.id)] = Object.assign({}, overrides[String(catItem.id)] || {}, {
-              stock: nextStock,
-              clinic_stock: nextClinic
-            });
-            await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(catItem.id)}`, {
-              method: "PATCH",
-              body: { stock: nextStock, clinic_stock: nextClinic, updated_at: new Date().toISOString() }
-            }).catch(() => {});
+          for (const line of list) {
+            const qty = Number(line.quantity || 0);
+            if (!qty) continue;
+            const catItem = getUniqueCatalogItems().find((c) => String(c.id) === String(line.catalog_item_id) || c.product_name === line.product_name);
+            if (catItem) {
+              const curStock = Number(catItem.stock || 0);
+              if (qty > curStock) {
+                showAlert("appAlert", "err", `Недостаточно «${catItem.product_name}» на складе (${formatCount(curStock)} шт, нужно ${formatCount(qty)} шт).`);
+                return;
+              }
+              const nextStock = curStock - qty;
+              const nextClinic = Number(catItem.clinic_stock || 0) + qty;
+              await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(catItem.id)}`, {
+                method: "PATCH",
+                body: { stock: nextStock, clinic_stock: nextClinic, updated_at: new Date().toISOString() }
+              });
+            }
           }
+          await recordMovement("Заказ собран → Клиника", ord.quantity, `${ord.summary || ord.product_name || "Заказ"} (отгружено в клинику)`);
         }
-        saveJson(LOCAL_STOCK_OVERRIDES_KEY, overrides);
 
-        movementsCache.unshift({
-          created_at: new Date().toISOString(),
-          movement_type: "Заказ собран → Клиника",
-          quantity: ord.quantity,
-          note: `${ord.summary || ord.product_name || "Заказ"} (отгружено в клинику)`
-        });
+        const updatedAt = new Date().toISOString();
+        await sbFetch(`/rest/v1/clinic_orders?id=eq.${encodeURIComponent(orderId)}`, {
+          method: "PATCH",
+          body: { status: nextStatus, updated_at: updatedAt }
+        }).catch(() => {});
+
+        ord.status = nextStatus;
+        ord.updated_at = updatedAt;
+        saveJson(LOCAL_ORDERS_KEY, ordersCache);
+
+        const statusLabel = nextStatus === "assembling" ? "Собирается" : "Собран";
+        showAlert("appAlert", "ok", `Статус заказа обновлён: «${statusLabel}».`);
+        await loadAllData();
+      } catch (err) {
+        showAlert("appAlert", "err", "Ошибка обновления заказа: " + (err.message || err));
       }
-
-      saveJson(LOCAL_ORDERS_KEY, ordersCache);
-      await sbFetch(`/rest/v1/clinic_orders?id=eq.${encodeURIComponent(orderId)}`, {
-        method: "PATCH",
-        body: { status: nextStatus, updated_at: ord.updated_at }
-      }).catch(() => {});
-
-      const statusLabel = nextStatus === "assembling" ? "Собирается" : "Собран";
-      showAlert("appAlert", "ok", `Статус заказа обновлён: «${statusLabel}».`);
-      refreshAllViews();
     }
 
     function renderOrders() {
@@ -2028,9 +2024,9 @@
 
     $("addOrderDraftBtn").addEventListener("click", () => {
       const itemId = $("orderItemSelect").value;
-      const qty = Number($("orderQtyInput").value);
+      const qty = parsePositiveQty($("orderQtyInput").value);
       const item = getUniqueCatalogItems().find((c) => String(c.id) === String(itemId));
-      if (!item || qty <= 0) return;
+      if (!item || !qty) return;
 
       orderDraftItems.push({
         catalog_item_id: item.id,
@@ -2049,12 +2045,9 @@
 
         if (!lines.length) {
           const itemId = $("orderItemSelect").value;
-          const qty = Number($("orderQtyInput").value);
+          const qty = parsePositiveQty($("orderQtyInput").value);
           const item = getUniqueCatalogItems().find((c) => String(c.id) === String(itemId));
-          if (!item || qty <= 0) {
-            showAlert("appAlert", "err", "Выберите позицию и укажите количество (шт).");
-            return;
-          }
+          if (!item || !qty) return;
           lines = [{ catalog_item_id: item.id, product_name: item.product_name, quantity: qty }];
         }
 
@@ -2398,8 +2391,9 @@
         const product_name = $("catName").value.trim();
         const category_id = $("catCategory").value || "cat-sklad";
         const subcategory_id = $("catSubcategory").value || "";
-        const stock = Number($("catStock").value) || 0;
-        const min_threshold = Number($("catMin").value) || 0;
+        const stock = Math.max(0, Number($("catStock").value) || 0);
+        const min_threshold = Math.max(0, Number($("catMin").value) || 0);
+        if (!product_name) return;
 
         const created = await sbFetch("/rest/v1/catalog_items", {
           method: "POST",
@@ -2415,26 +2409,15 @@
             min_threshold,
             updated_at: new Date().toISOString()
           }
-        }).catch(() => null);
-
+        });
         const row = Array.isArray(created) ? created[0] : created;
-        const itemId = (row && row.id) ? row.id : ("local-item-" + Date.now());
-        if (!row) {
-          catalogCache.push({
-            id: itemId,
-            product_name,
-            stock,
-            clinic_stock: 0,
-            min_threshold
-          });
-        }
-        setItemMeta(itemId, category_id, subcategory_id);
+        if (row && row.id) setItemMeta(row.id, category_id, subcategory_id);
 
         $("catName").value = "";
         $("catStock").value = "0";
         $("catMin").value = "0";
-        showAlert("appAlert", "ok", `Позиция «${product_name}» добавлена.`);
-        refreshAllViews();
+        showAlert("appAlert", "ok", `Позиция «${product_name}» добавлена в базу.`);
+        await loadAllData();
       } catch (err) {
         showAlert("appAlert", "err", "Не удалось добавить позицию: " + (err.message || err));
       }
@@ -2444,34 +2427,23 @@
       e.preventDefault();
       try {
         const id = $("clinicInItem").value;
-        const qty = Number($("clinicInQty").value);
+        const qty = parsePositiveQty($("clinicInQty").value);
         const note = $("clinicInNote").value.trim();
         const item = getUniqueCatalogItems().find((c) => String(c.id) === String(id));
-        if (!item || qty <= 0) return;
+        if (!item || !qty) return;
 
         const nextClinic = Number(item.clinic_stock || 0) + qty;
-        const overrides = loadJson(LOCAL_STOCK_OVERRIDES_KEY, {});
-        overrides[String(id)] = Object.assign({}, overrides[String(id)] || {}, { clinic_stock: nextClinic });
-        saveJson(LOCAL_STOCK_OVERRIDES_KEY, overrides);
-
         await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, {
           method: "PATCH",
           body: { clinic_stock: nextClinic, updated_at: new Date().toISOString() }
-        }).catch(() => {});
-
-        movementsCache.unshift({
-          created_at: new Date().toISOString(),
-          movement_type: "Клиника: приход",
-          quantity: qty,
-          note: note || `${item.product_name} (+${qty} шт)`
         });
-
+        await recordMovement("Клиника: приход", qty, note || `${item.product_name} (+${qty} шт)`);
         $("clinicInQty").value = "";
         $("clinicInNote").value = "";
         showAlert("appAlert", "ok", `В клинику добавлено ${formatCount(qty)} шт.`);
-        refreshAllViews();
+        await loadAllData();
       } catch (err) {
-        showAlert("appAlert", "err", "Ошибка: " + (err.message || err));
+        showAlert("appAlert", "err", "Ошибка прихода в клинику: " + (err.message || err));
       }
     });
 
@@ -2482,30 +2454,23 @@
         const nextClinic = Number($("clinicSetQty").value);
         const note = $("clinicSetNote").value.trim();
         const item = getUniqueCatalogItems().find((c) => String(c.id) === String(id));
-        if (!item || nextClinic < 0) return;
-
-        const overrides = loadJson(LOCAL_STOCK_OVERRIDES_KEY, {});
-        overrides[String(id)] = Object.assign({}, overrides[String(id)] || {}, { clinic_stock: nextClinic });
-        saveJson(LOCAL_STOCK_OVERRIDES_KEY, overrides);
+        if (!item) return;
+        if (!Number.isFinite(nextClinic) || nextClinic < 0) {
+          showAlert("appAlert", "err", "Остаток при сверке не может быть отрицательным.");
+          return;
+        }
 
         await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, {
           method: "PATCH",
           body: { clinic_stock: nextClinic, updated_at: new Date().toISOString() }
-        }).catch(() => {});
-
-        movementsCache.unshift({
-          created_at: new Date().toISOString(),
-          movement_type: "Клиника: сверка",
-          quantity: nextClinic,
-          note: note || `${item.product_name}: сверено ${formatCount(nextClinic)} шт`
         });
-
+        await recordMovement("Клиника: сверка", nextClinic, note || `${item.product_name}: сверено ${formatCount(nextClinic)} шт`);
         $("clinicSetQty").value = "";
         $("clinicSetNote").value = "";
         showAlert("appAlert", "ok", `Остаток в клинике по сверке: ${formatCount(nextClinic)} шт.`);
-        refreshAllViews();
+        await loadAllData();
       } catch (err) {
-        showAlert("appAlert", "err", "Ошибка: " + (err.message || err));
+        showAlert("appAlert", "err", "Ошибка сверки в клинике: " + (err.message || err));
       }
     });
 
@@ -2513,34 +2478,29 @@
       e.preventDefault();
       try {
         const id = $("clinicOutItem").value;
-        const qty = Number($("clinicOutQty").value);
+        const qty = parsePositiveQty($("clinicOutQty").value);
         const note = $("clinicOutNote").value.trim();
         const item = getUniqueCatalogItems().find((c) => String(c.id) === String(id));
-        if (!item || qty <= 0) return;
+        if (!item || !qty) return;
 
-        const nextClinic = Math.max(0, Number(item.clinic_stock || 0) - qty);
-        const overrides = loadJson(LOCAL_STOCK_OVERRIDES_KEY, {});
-        overrides[String(id)] = Object.assign({}, overrides[String(id)] || {}, { clinic_stock: nextClinic });
-        saveJson(LOCAL_STOCK_OVERRIDES_KEY, overrides);
+        const curClinic = Number(item.clinic_stock || 0);
+        if (qty > curClinic) {
+          showAlert("appAlert", "err", `В клинике сейчас ${formatCount(curClinic)} шт. Нельзя списать ${formatCount(qty)} шт.`);
+          return;
+        }
 
+        const nextClinic = curClinic - qty;
         await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, {
           method: "PATCH",
           body: { clinic_stock: nextClinic, updated_at: new Date().toISOString() }
-        }).catch(() => {});
-
-        movementsCache.unshift({
-          created_at: new Date().toISOString(),
-          movement_type: "Клиника: расход",
-          quantity: qty,
-          note: note || `${item.product_name} (-${qty} шт)`
         });
-
+        await recordMovement("Клиника: расход", qty, note || `${item.product_name} (-${qty} шт)`);
         $("clinicOutQty").value = "";
         $("clinicOutNote").value = "";
         showAlert("appAlert", "ok", `Списано из клиники: ${formatCount(qty)} шт.`);
-        refreshAllViews();
+        await loadAllData();
       } catch (err) {
-        showAlert("appAlert", "err", "Ошибка: " + (err.message || err));
+        showAlert("appAlert", "err", "Ошибка списания в клинике: " + (err.message || err));
       }
     });
 
@@ -2549,45 +2509,33 @@
       try {
         const type = getRoleGroup() === "storekeeper" ? "catalog" : $("incomeTargetType").value;
         const id = $("incomeItem").value;
-        const qty = Number($("incomeQty").value);
+        const qty = parsePositiveQty($("incomeQty").value);
         const note = $("incomeNote").value.trim();
-        if (!id || qty <= 0) return;
+        if (!id || !qty) return;
 
         if (type === "raw") {
           const item = getUniqueRawItems().find((x) => String(x.id) === String(id));
+          if (!item) return;
           const nextQty = Number(item.quantity || 0) + qty;
-          const overrides = loadJson(LOCAL_RAW_OVERRIDES_KEY, {});
-          overrides[String(id)] = Object.assign({}, overrides[String(id)] || {}, { quantity: nextQty });
-          saveJson(LOCAL_RAW_OVERRIDES_KEY, overrides);
-
           await sbFetch(`/rest/v1/stock_items?id=eq.${encodeURIComponent(id)}`, {
             method: "PATCH",
             body: { quantity: nextQty, updated_at: new Date().toISOString() }
-          }).catch(() => {});
+          });
         } else {
           const item = getUniqueCatalogItems().find((x) => String(x.id) === String(id));
+          if (!item) return;
           const nextStock = Number(item.stock || 0) + qty;
-          const overrides = loadJson(LOCAL_STOCK_OVERRIDES_KEY, {});
-          overrides[String(id)] = Object.assign({}, overrides[String(id)] || {}, { stock: nextStock });
-          saveJson(LOCAL_STOCK_OVERRIDES_KEY, overrides);
-
           await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, {
             method: "PATCH",
             body: { stock: nextStock, updated_at: new Date().toISOString() }
-          }).catch(() => {});
+          });
         }
 
-        movementsCache.unshift({
-          created_at: new Date().toISOString(),
-          movement_type: "Приход на склад",
-          quantity: qty,
-          note: note || `Приход ${formatCount(qty)} шт`
-        });
-
+        await recordMovement("Приход на склад", qty, note || `Приход ${formatCount(qty)} шт`);
         $("incomeQty").value = "";
         $("incomeNote").value = "";
         showAlert("appAlert", "ok", `Приход (${formatCount(qty)} шт) проведён.`);
-        refreshAllViews();
+        await loadAllData();
       } catch (err) {
         showAlert("appAlert", "err", "Ошибка прихода: " + (err.message || err));
       }
@@ -2597,8 +2545,10 @@
       e.preventDefault();
       try {
         const note = $("batchNote").value.trim();
-        const { recId, mult, herbSteps, outStep, allEnough } = computeBatchChain();
-        if (!recId || mult <= 0) return;
+        const mult = parsePositiveQty($("batchCount").value, "Количество замесов");
+        if (!mult) return;
+        const { recId, herbSteps, outStep, allEnough } = computeBatchChain();
+        if (!recId) return;
 
         if (!allEnough) {
           showAlert("appAlert", "err", "Недостаточно трав/сырья для проведения замеса. Проверьте остатки в цепочке.");
@@ -2607,45 +2557,34 @@
         }
 
         const rec = recipesCache.find((r) => String(r.id) === String(recId));
-        const rawOverrides = loadJson(LOCAL_RAW_OVERRIDES_KEY, {});
 
         for (const h of herbSteps) {
-          rawOverrides[String(h.itemId)] = Object.assign({}, rawOverrides[String(h.itemId)] || {}, {
-            quantity: h.afterQty
-          });
           await sbFetch(`/rest/v1/stock_items?id=eq.${encodeURIComponent(h.itemId)}`, {
             method: "PATCH",
             body: { quantity: h.afterQty, updated_at: new Date().toISOString() }
-          }).catch(() => {});
+          });
         }
-        saveJson(LOCAL_RAW_OVERRIDES_KEY, rawOverrides);
 
         if (outStep) {
-          const stockOverrides = loadJson(LOCAL_STOCK_OVERRIDES_KEY, {});
-          stockOverrides[String(outStep.id)] = Object.assign({}, stockOverrides[String(outStep.id)] || {}, {
-            stock: outStep.afterQty
-          });
-          saveJson(LOCAL_STOCK_OVERRIDES_KEY, stockOverrides);
           await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(outStep.id)}`, {
             method: "PATCH",
             body: { stock: outStep.afterQty, updated_at: new Date().toISOString() }
-          }).catch(() => {});
+          });
         }
 
         const herbsSummary = herbSteps.map((h) => `${h.name} −${h.needQty.toFixed(2)} ${h.unit}`).join(", ");
         const outSummary = outStep ? ` → +${formatCount(outStep.addQty)} шт «${outStep.name}»` : "";
 
-        movementsCache.unshift({
-          created_at: new Date().toISOString(),
-          movement_type: `Замес (${mult}x)`,
-          quantity: mult,
-          note: [
+        await recordMovement(
+          `Замес (${mult}x)`,
+          mult,
+          [
             rec ? rec.name : "",
             herbsSummary ? `ушли: ${herbsSummary}` : "",
             outSummary ? `появилось:${outSummary}` : "",
             note
           ].filter(Boolean).join(" | ")
-        });
+        );
 
         renderLastBatchChain({
           recipeName: rec ? rec.name : "Рецепт",
@@ -2657,7 +2596,7 @@
 
         $("batchNote").value = "";
         showAlert("appAlert", "ok", `Замес выполнен: ${herbsSummary}${outSummary}.`);
-        refreshAllViews();
+        await loadAllData();
       } catch (err) {
         showAlert("appAlert", "err", "Ошибка замеса: " + (err.message || err));
       }
@@ -2668,39 +2607,37 @@
       try {
         const id = $("shipItem").value;
         const dest = $("shipDestination").value;
-        const qty = Number($("shipQty").value);
+        const qty = parsePositiveQty($("shipQty").value);
         const note = $("shipNote").value.trim();
         const item = getUniqueCatalogItems().find((c) => String(c.id) === String(id));
-        if (!item || qty <= 0) return;
+        if (!item || !qty) return;
 
-        const nextStock = Math.max(0, Number(item.stock || 0) - qty);
+        const curStock = Number(item.stock || 0);
+        if (qty > curStock) {
+          showAlert("appAlert", "err", `На складе только ${formatCount(curStock)} шт. Нельзя отгрузить ${formatCount(qty)} шт.`);
+          return;
+        }
+
+        const nextStock = curStock - qty;
         const nextClinic = dest === "clinic" ? Number(item.clinic_stock || 0) + qty : Number(item.clinic_stock || 0);
-
-        const overrides = loadJson(LOCAL_STOCK_OVERRIDES_KEY, {});
-        overrides[String(id)] = Object.assign({}, overrides[String(id)] || {}, {
-          stock: nextStock,
-          clinic_stock: nextClinic
-        });
-        saveJson(LOCAL_STOCK_OVERRIDES_KEY, overrides);
 
         await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, {
           method: "PATCH",
           body: { stock: nextStock, clinic_stock: nextClinic, updated_at: new Date().toISOString() }
-        }).catch(() => {});
-
-        movementsCache.unshift({
-          created_at: new Date().toISOString(),
-          movement_type: dest === "clinic" ? "Отгрузка в клинику" : "Отгрузка со склада",
-          quantity: qty,
-          note: note || `${item.product_name} (${formatCount(qty)} шт)`
         });
+
+        await recordMovement(
+          dest === "clinic" ? "Отгрузка в клинику" : "Отгрузка со склада",
+          qty,
+          note || `${item.product_name} (${formatCount(qty)} шт)`
+        );
 
         $("shipQty").value = "";
         $("shipNote").value = "";
         showAlert("appAlert", "ok", dest === "clinic"
           ? `Отгружено в клинику: ${formatCount(qty)} шт. В клинике теперь ${formatCount(nextClinic)} шт.`
           : `Отгрузка (${formatCount(qty)} шт) проведена.`);
-        refreshAllViews();
+        await loadAllData();
       } catch (err) {
         showAlert("appAlert", "err", "Ошибка отгрузки: " + (err.message || err));
       }
@@ -2709,64 +2646,60 @@
     $("newRawForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const name = $("rawName").value.trim();
-      const quantity = Number($("rawQty").value) || 0;
+      const quantity = Math.max(0, Number($("rawQty").value) || 0);
       const unit = $("rawUnit").value;
-      const min_threshold = Number($("rawMin").value) || 0;
+      const min_threshold = Math.max(0, Number($("rawMin").value) || 0);
       if (!name) return;
 
-      const created = await sbFetch("/rest/v1/stock_items", {
-        method: "POST",
-        headers: { "Prefer": "return=representation" },
-        body: { name, quantity, unit, min_threshold, updated_at: new Date().toISOString() }
-      }).catch(() => null);
-
-      const row = Array.isArray(created) ? created[0] : created;
-      rawCache.push({
-        id: (row && row.id) ? row.id : ("local-raw-" + Date.now()),
-        name,
-        quantity,
-        unit,
-        min_threshold
-      });
-
-      $("rawName").value = ""; $("rawQty").value = "0"; $("rawMin").value = "0";
-      showAlert("appAlert", "ok", "Ингредиент / трава добавлены.");
-      refreshAllViews();
+      try {
+        await sbFetch("/rest/v1/stock_items", {
+          method: "POST",
+          body: { name, quantity, unit, min_threshold, updated_at: new Date().toISOString() }
+        });
+        $("rawName").value = ""; $("rawQty").value = "0"; $("rawMin").value = "0";
+        showAlert("appAlert", "ok", "Ингредиент / трава добавлены.");
+        await loadAllData();
+      } catch (err) {
+        showAlert("appAlert", "err", "Ошибка добавления ингредиента: " + (err.message || err));
+      }
     });
 
     $("newRecipeForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const name = $("recName").value.trim();
       if (!name) return;
-      const created = await sbFetch("/rest/v1/recipes", {
-        method: "POST",
-        headers: { "Prefer": "return=representation" },
-        body: { name, notes: null }
-      }).catch(() => null);
-      const row = Array.isArray(created) ? created[0] : created;
-      recipesCache.push({ id: (row && row.id) ? row.id : ("local-rec-" + Date.now()), name });
-      $("recName").value = "";
-      showAlert("appAlert", "ok", "Рецепт создан.");
-      refreshAllViews();
+      try {
+        await sbFetch("/rest/v1/recipes", {
+          method: "POST",
+          body: { name, notes: null }
+        });
+        $("recName").value = "";
+        showAlert("appAlert", "ok", "Рецепт создан.");
+        await loadAllData();
+      } catch (err) {
+        showAlert("appAlert", "err", "Ошибка создания рецепта: " + (err.message || err));
+      }
     });
 
     $("addRecipeItemForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const recipe_id = $("riRecipe").value;
       const stock_item_id = $("riIngredient").value;
-      const amount = Number($("riAmount").value);
+      const amount = parsePositiveQty($("riAmount").value, "Количество на 1 замес");
       const unit = $("riUnit").value;
-      if (!recipe_id || !stock_item_id || amount <= 0) return;
+      if (!recipe_id || !stock_item_id || !amount) return;
 
-      await sbFetch("/rest/v1/recipe_items", {
-        method: "POST",
-        body: { recipe_id, stock_item_id, amount, unit }
-      }).catch(() => null);
-
-      recipeItemsCache.push({ recipe_id, stock_item_id, amount, unit });
-      $("riAmount").value = "";
-      showAlert("appAlert", "ok", "Граммовка сохранена.");
-      refreshAllViews();
+      try {
+        await sbFetch("/rest/v1/recipe_items", {
+          method: "POST",
+          body: { recipe_id, stock_item_id, amount, unit }
+        });
+        $("riAmount").value = "";
+        showAlert("appAlert", "ok", "Граммовка сохранена.");
+        await loadAllData();
+      } catch (err) {
+        showAlert("appAlert", "err", "Ошибка сохранения граммовки: " + (err.message || err));
+      }
     });
 
     $("refreshBtn").addEventListener("click", async () => {
