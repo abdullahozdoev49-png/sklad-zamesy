@@ -241,7 +241,7 @@
       <div class="between">
         <div>
           <h1>Склад и замесы</h1>
-          <div class="muted">Вход по роли: Владелец, Кладовщик, Клиника, Тара и упаковка</div>
+          <div class="muted">Вход в систему учёта</div>
         </div>
         <div class="status-pill">
           <span id="netDot" class="dot"></span>
@@ -251,7 +251,7 @@
 
       <form id="loginForm">
         <label for="loginInput">Логин</label>
-        <input id="loginInput" type="text" autocomplete="username" placeholder="Введите логин (например: owner, stock, clinic, tara)" required />
+        <input id="loginInput" type="text" autocomplete="username" placeholder="Введите логин" required />
 
         <label for="passwordInput">Пароль</label>
         <input id="passwordInput" type="password" autocomplete="current-password" placeholder="Введите пароль" required />
@@ -261,16 +261,6 @@
           <button id="diagBtn" type="button">Проверить связь</button>
         </div>
       </form>
-
-      <div class="subcard">
-        <div class="muted"><b>Быстрый просмотр ролей (без ввода пароля для проверки интерфейса):</b></div>
-        <div class="row" style="margin-top:8px;">
-          <button type="button" class="sm quick-role-btn" data-role="owner" data-login="owner" data-name="Владелец">Владелец</button>
-          <button type="button" class="sm quick-role-btn" data-role="stock" data-login="kladovshik" data-name="Кладовщик">Кладовщик</button>
-          <button type="button" class="sm quick-role-btn" data-role="clinic" data-login="klinika" data-name="Клиника">Клиника</button>
-          <button type="button" class="sm quick-role-btn" data-role="packaging" data-login="tara_upakovka" data-name="Тара и упаковка">Тара и упаковка</button>
-        </div>
-      </div>
 
       <div id="loginAlert" class="alert hidden"></div>
       <div id="diagResult" class="alert info hidden"></div>
@@ -553,7 +543,7 @@
       <!-- КАТЕГОРИИ, ПОДКАТЕГОРИИ, ПОЗИЦИИ И РЕЦЕПТЫ -->
       <div id="tab-builder" class="card hidden">
         <h2>Категории, подкатегории и позиции</h2>
-        <div class="muted">Создавайте подкатегории внутри «Склад», «Тара», «Расходники» и привязывайте к ним позиции.</div>
+        <div class="muted">Создавайте подкатегории внутри «Склад», «Тара и упаковка», «Расходники» и привязывайте к ним позиции.</div>
 
         <div class="grid-2">
           <div class="subcard">
@@ -698,7 +688,7 @@
   <script>
     const SUPABASE_URL = "https://gttzbijgmanuciqrlzjz.supabase.co";
     const SUPABASE_KEY = "sb_publishable_LJn5Cof_IIIZJAHHR_NHrQ_zkn_UZr3";
-    const SESSION_KEY = "sklad_zamesy_session_v13";
+    const SESSION_KEY = "sklad_zamesy_session_v14";
     const LOCAL_ORDERS_KEY = "sklad_zamesy_local_orders_v1";
     const LOCAL_CATS_KEY = "sklad_zamesy_local_cats_v1";
     const LOCAL_ITEM_META_KEY = "sklad_zamesy_local_item_meta_v1";
@@ -901,7 +891,7 @@
         await sbFetch("/rest/v1/catalog_items?select=id&limit=1");
         box.textContent = "Связь с Supabase есть, таблица catalog_items доступна.";
       } catch (e) {
-        box.textContent = "Связь с Supabase не прошла: " + (e.message || e) + ". Для проверки интерфейса можно использовать кнопки быстрого входа ниже.";
+        box.textContent = "Ошибка проверки: " + (e.message || e);
       }
     });
 
@@ -919,17 +909,6 @@
       saveJson(SESSION_KEY, currentUser);
       enterApp();
     }
-
-    document.querySelectorAll(".quick-role-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        startSession({
-          id: "local-" + btn.dataset.role,
-          login: btn.dataset.login,
-          role: btn.dataset.role,
-          display_name: btn.dataset.name
-        });
-      });
-    });
 
     $("loginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -960,15 +939,7 @@
           display_name: row.display_name || row.login || login
         });
       } catch (err) {
-        // Если сеть до Supabase заблокирована или недоступна, позволяем войти в тестовом локальном режиме по логину
-        const fallbackRole = inferRoleFromInput(login, null);
-        showAlert("loginAlert", "info", "Связь с БД не прошла (" + (err.message || err) + "). Выполнен вход в локальный режим проверки для роли «" + fallbackRole + "».");
-        startSession({
-          id: "fallback-" + Date.now(),
-          login,
-          role: fallbackRole,
-          display_name: login
-        });
+        showAlert("loginAlert", "err", "Не удалось войти: " + (err.message || err));
       } finally {
         btn.disabled = false;
         btn.textContent = "Войти";
@@ -1042,7 +1013,13 @@
 
     $("logoutBtn").addEventListener("click", () => {
       currentUser = null;
-      try { localStorage.removeItem(SESSION_KEY); } catch (_) {}
+      try {
+        localStorage.removeItem(SESSION_KEY);
+        localStorage.removeItem("sklad_zamesy_session_v12");
+        localStorage.removeItem("sklad_zamesy_session_v13");
+      } catch (_) {}
+      $("loginInput").value = "";
+      $("passwordInput").value = "";
       $("appScreen").classList.add("hidden");
       $("loginScreen").classList.remove("hidden");
       hideAlert("loginAlert");
@@ -1771,72 +1748,6 @@
       } catch (err) {
         showAlert("appAlert", "err", "Ошибка оформления заказа: " + (err.message || err));
       }
-    });
-
-    function renderClinicTable() {
-      const wrap = $("clinicTableWrap");
-      if (!hasClinicColumn) {
-        wrap.innerHTML = '<div class="alert info">Чтобы сохранять остаток клиники в БД, добавьте колонку clinic_stock в catalog_items.</div>';
-        return;
-      }
-      const items = getUniqueCatalogItems();
-      const rowsToShow = isEditingClinic ? items : items.filter((it) => Number(it.clinic_stock || 0) > 0);
-      if (!rowsToShow.length) {
-        wrap.innerHTML = '<div class="muted">В клинике пока 0 шт.</div>';
-        return;
-      }
-
-      let html = `<table><thead><tr>
-        <th>Позиция</th>
-        <th>Количество (шт)</th>
-        <th>Где находится</th>
-        ${isEditingClinic ? "<th>Локальное сохранение</th>" : ""}
-      </tr></thead><tbody>`;
-
-      for (const it of rowsToShow) {
-        if (isEditingClinic) {
-          html += `<tr data-clinic-row-id="${escapeHtml(it.id)}">
-            <td><b>${escapeHtml(it.product_name)}</b></td>
-            <td><input type="number" step="1" min="0" class="ed-clinic-qty" value="${escapeHtml(String(it.clinic_stock || 0))}" /></td>
-            <td><span class="badge">Клиника</span></td>
-            <td><button type="button" class="sm save-clinic-row-btn">Сохранить локально</button></td>
-          </tr>`;
-        } else {
-          html += `<tr>
-            <td><b>${escapeHtml(it.product_name)}</b></td>
-            <td><b>${formatCount(it.clinic_stock)}</b> шт</td>
-            <td><span class="badge">Клиника</span></td>
-          </tr>`;
-        }
-      }
-      html += "</tbody></table>";
-      wrap.innerHTML = html;
-
-      if (isEditingClinic) {
-        wrap.querySelectorAll(".save-clinic-row-btn").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const tr = btn.closest("tr");
-            const id = tr.dataset.clinicRowId;
-            const nextClinic = Math.max(0, Number(tr.querySelector(".ed-clinic-qty").value) || 0);
-
-            const overrides = loadJson(LOCAL_STOCK_OVERRIDES_KEY, {});
-            overrides[String(id)] = Object.assign({}, overrides[String(id)] || {}, { clinic_stock: nextClinic });
-            saveJson(LOCAL_STOCK_OVERRIDES_KEY, overrides);
-
-            isEditingClinic = false;
-            $("toggleClinicEditBtn").textContent = "Редактировать";
-            showAlert("appAlert", "ok", `Остаток в клинике сохранён локально: ${formatCount(nextClinic)} шт.`);
-            renderClinicTable();
-            renderSelects();
-          });
-        });
-      }
-    }
-
-    $("toggleCatEditBtn").addEventListener("click", () => {
-      isEditingCats = !isEditingCats;
-      $("toggleCatEditBtn").textContent = isEditingCats ? "Отмена" : "Редактировать";
-      renderRecipesBuilderList();
     });
 
     function populateIncomeSelect() {
