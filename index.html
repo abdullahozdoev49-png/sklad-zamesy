@@ -36,7 +36,7 @@
       min-height: 100vh;
       padding: 16px;
     }
-    .container { max-width: 920px; margin: 0 auto; }
+    .container { max-width: 940px; margin: 0 auto; }
     .hidden { display: none !important; }
     .card {
       background: var(--card);
@@ -64,12 +64,17 @@
     label { display: block; font-size: 13px; color: var(--p-431); font-weight: 500; margin: 10px 0 5px; }
     input, select, textarea {
       width: 100%;
-      padding: 11px 12px;
+      padding: 10px 12px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: #FFFFFF;
       color: var(--p-433);
       font-size: 15px;
+    }
+    td input, td select {
+      padding: 7px 9px;
+      font-size: 13px;
+      min-width: 90px;
     }
     input:focus, select:focus, textarea:focus {
       outline: 2px solid var(--p-368);
@@ -96,6 +101,16 @@
     }
     button:active { transform: scale(0.99); }
     button.sm { padding: 7px 11px; font-size: 13px; }
+    button.ghost-edit {
+      background: var(--p-179-soft);
+      color: var(--p-433);
+      border: 1px solid var(--p-431);
+    }
+    button.ghost-edit:hover {
+      background: var(--p-433);
+      color: var(--p-179);
+      border-color: var(--p-433);
+    }
     button.danger {
       background: rgba(217, 56, 58, 0.14);
       color: #7F1D1D;
@@ -268,7 +283,7 @@
         <div class="between">
           <div>
             <h2>Склад — категории, остатки и заказы</h2>
-            <div class="muted">Выберите категорию и подкатегорию, чтобы отфильтровать остатки. Ниже отображаются заказы от клиники.</div>
+            <div class="muted">Выберите категорию и подкатегорию или нажмите «Редактировать» для локальной правки списка.</div>
           </div>
         </div>
 
@@ -288,11 +303,23 @@
           </div>
         </div>
 
+        <div class="between" style="margin-top:10px; margin-bottom:6px;">
+          <h3 style="margin:0;">Список позиций на складе</h3>
+          <div id="stockEditToolbar" class="row">
+            <button type="button" id="toggleStockEditBtn" class="sm ghost-edit">Редактировать</button>
+          </div>
+        </div>
+
         <div id="lowStockBanner" class="alert err hidden"></div>
         <div id="stockTableWrap" class="table-wrap muted">Загрузка данных...</div>
 
-        <h3 id="rawStockHeading" style="margin-top:18px;">Сырьё и ингредиенты</h3>
-        <div id="rawStockWrap" class="table-wrap muted">Загрузка сырья...</div>
+        <div id="rawStockSection">
+          <div class="between" style="margin-top:18px; margin-bottom:6px;">
+            <h3 id="rawStockHeading" style="margin:0;">Сырьё и ингредиенты</h3>
+            <button type="button" id="toggleRawEditBtn" class="sm ghost-edit">Редактировать</button>
+          </div>
+          <div id="rawStockWrap" class="table-wrap muted">Загрузка сырья...</div>
+        </div>
       </div>
 
       <!-- КЛИНИКА: ОФОРМЛЕНИЕ ЗАКАЗОВ И УЧЁТ -->
@@ -373,7 +400,10 @@
           </form>
         </div>
 
-        <h3 style="margin-top:18px;">Сейчас в клинике (шт)</h3>
+        <div class="between" style="margin-top:18px; margin-bottom:6px;">
+          <h3 style="margin:0;">Сейчас в клинике (шт)</h3>
+          <button type="button" id="toggleClinicEditBtn" class="sm ghost-edit">Редактировать</button>
+        </div>
         <div id="clinicTableWrap" class="table-wrap muted">Загрузка...</div>
       </div>
 
@@ -454,7 +484,10 @@
 
         <div class="grid-2">
           <div class="subcard">
-            <h3>1. Новая подкатегория</h3>
+            <div class="between">
+              <h3 style="margin:0;">1. Новая подкатегория</h3>
+              <button type="button" id="toggleCatEditBtn" class="sm ghost-edit">Редактировать</button>
+            </div>
             <form id="newSubcatForm">
               <label for="subcatParent">Основная категория</label>
               <select id="subcatParent" required></select>
@@ -592,10 +625,12 @@
   <script>
     const SUPABASE_URL = "https://gttzbijgmanuciqrlzjz.supabase.co";
     const SUPABASE_KEY = "sb_publishable_LJn5Cof_IIIZJAHHR_NHrQ_zkn_UZr3";
-    const SESSION_KEY = "sklad_zamesy_session_v11";
+    const SESSION_KEY = "sklad_zamesy_session_v12";
     const LOCAL_ORDERS_KEY = "sklad_zamesy_local_orders_v1";
     const LOCAL_CATS_KEY = "sklad_zamesy_local_cats_v1";
     const LOCAL_ITEM_META_KEY = "sklad_zamesy_local_item_meta_v1";
+    const LOCAL_STOCK_OVERRIDES_KEY = "sklad_zamesy_local_stock_overrides_v1";
+    const LOCAL_RAW_OVERRIDES_KEY = "sklad_zamesy_local_raw_overrides_v1";
 
     const DEFAULT_CATEGORIES = [
       { id: "cat-sklad", name: "Склад", parent_id: null },
@@ -614,6 +649,11 @@
     let selectedCategoryId = "ALL";
     let selectedSubcategoryId = "ALL";
     let hasClinicColumn = true;
+
+    let isEditingStock = false;
+    let isEditingRaw = false;
+    let isEditingClinic = false;
+    let isEditingCats = false;
 
     const $ = (id) => document.getElementById(id);
 
@@ -697,22 +737,27 @@
 
     function getUniqueCatalogItems() {
       const metaMap = getItemMetaMap();
+      const stockOverrides = loadJson(LOCAL_STOCK_OVERRIDES_KEY, {});
       const map = new Map();
+
       for (const it of catalogCache) {
-        const key = String(it.product_name || "").trim().toLowerCase();
+        const ov = stockOverrides[String(it.id)] || {};
+        const nameVal = ov.product_name !== undefined ? ov.product_name : it.product_name;
+        const key = String(nameVal || "").trim().toLowerCase();
         if (!key) continue;
-        const qty = Number(it.stock ?? 0);
-        const cQty = Number(it.clinic_stock ?? 0);
-        const min = Number(it.min_threshold ?? 0);
+
+        const qty = ov.stock !== undefined ? Number(ov.stock) : Number(it.stock ?? 0);
+        const cQty = ov.clinic_stock !== undefined ? Number(ov.clinic_stock) : Number(it.clinic_stock ?? 0);
+        const min = ov.min_threshold !== undefined ? Number(ov.min_threshold) : Number(it.min_threshold ?? 0);
         const localMeta = metaMap[String(it.id)] || {};
-        const catId = it.category_id || localMeta.category_id || "cat-sklad";
-        const subcatId = it.subcategory_id || localMeta.subcategory_id || "";
+        const catId = ov.category_id || it.category_id || localMeta.category_id || "cat-sklad";
+        const subcatId = ov.subcategory_id !== undefined ? ov.subcategory_id : (it.subcategory_id || localMeta.subcategory_id || "");
 
         if (!map.has(key)) {
           map.set(key, {
             id: it.id,
             ids: [it.id],
-            product_name: String(it.product_name || "").trim(),
+            product_name: String(nameVal || "").trim(),
             stock: qty,
             clinic_stock: cQty,
             min_threshold: min,
@@ -734,18 +779,24 @@
     }
 
     function getUniqueRawItems() {
+      const rawOverrides = loadJson(LOCAL_RAW_OVERRIDES_KEY, {});
       const map = new Map();
+
       for (const r of rawCache) {
-        const key = String(r.name || "").trim().toLowerCase();
+        const ov = rawOverrides[String(r.id)] || {};
+        const nameVal = ov.name !== undefined ? ov.name : r.name;
+        const key = String(nameVal || "").trim().toLowerCase();
         if (!key) continue;
-        const qty = Number(r.quantity ?? 0);
-        const min = Number(r.min_threshold ?? 0);
+        const qty = ov.quantity !== undefined ? Number(ov.quantity) : Number(r.quantity ?? 0);
+        const min = ov.min_threshold !== undefined ? Number(ov.min_threshold) : Number(r.min_threshold ?? 0);
+        const unit = ov.unit !== undefined ? ov.unit : (r.unit || "");
+
         if (!map.has(key)) {
           map.set(key, {
             id: r.id,
-            name: String(r.name || "").trim(),
+            name: String(nameVal || "").trim(),
             quantity: qty,
-            unit: r.unit || "",
+            unit,
             min_threshold: min
           });
         } else {
@@ -833,8 +884,7 @@
       const allowed = allowedByGroup[group] || allowedByGroup.owner;
 
       const isStockOnly = group === "stock";
-      $("rawStockHeading").classList.toggle("hidden", isStockOnly);
-      $("rawStockWrap").classList.toggle("hidden", isStockOnly);
+      $("rawStockSection").classList.toggle("hidden", isStockOnly);
       $("incomeTargetWrap").classList.toggle("hidden", isStockOnly);
       if (isStockOnly) {
         $("incomeTargetType").value = "catalog";
@@ -907,7 +957,7 @@
 
         const localCats = loadJson(LOCAL_CATS_KEY, []);
         categoriesCache = Array.isArray(dbCats) && dbCats.length
-          ? [...DEFAULT_CATEGORIES, ...dbCats.filter((c) => !DEFAULT_CATEGORIES.some((d) => d.id === c.id))]
+          ? [...DEFAULT_CATEGORIES, ...dbCats.filter((c) => !DEFAULT_CATEGORIES.some((d) => d.id === c.id)), ...localCats.filter((l) => !dbCats.some((d) => d.id === l.id))]
           : [...DEFAULT_CATEGORIES, ...localCats];
 
         const localOrders = loadJson(LOCAL_ORDERS_KEY, []);
@@ -977,6 +1027,12 @@
       }
     }
 
+    $("toggleStockEditBtn").addEventListener("click", () => {
+      isEditingStock = !isEditingStock;
+      $("toggleStockEditBtn").textContent = isEditingStock ? "Отмена" : "Редактировать";
+      renderStock();
+    });
+
     function renderStock() {
       const wrap = $("stockTableWrap");
       const banner = $("lowStockBanner");
@@ -995,8 +1051,16 @@
         return;
       }
 
+      const rootCats = categoriesCache.filter((c) => !c.parent_id);
       const lowItems = [];
-      let html = "<table><thead><tr><th>Позиция</th><th>Категория / подкатегория</th><th>Остаток (шт)</th></tr></thead><tbody>";
+
+      let html = `<table><thead><tr>
+        <th>Позиция</th>
+        <th>Категория / подкатегория</th>
+        <th>Остаток (шт)</th>
+        ${isEditingStock ? "<th>Мин. порог</th><th>Локальное сохранение</th>" : ""}
+      </tr></thead><tbody>`;
+
       for (const it of items) {
         const qty = Number(it.stock ?? 0);
         const min = Number(it.min_threshold ?? 0);
@@ -1006,22 +1070,221 @@
         const catLabel = getCategoryName(it.category_id);
         const subLabel = it.subcategory_id ? ` / ${getCategoryName(it.subcategory_id)}` : "";
 
-        html += `<tr class="${isLow ? "low-row" : ""}">
-          <td><b>${escapeHtml(it.product_name)}</b> ${isLow ? '<span class="badge danger">Заканчивается</span>' : ""}</td>
-          <td><span class="badge">${escapeHtml(catLabel + subLabel)}</span></td>
-          <td class="${isLow ? "low-qty" : ""}"><b>${formatCount(qty)}</b> шт</td>
-        </tr>`;
+        if (isEditingStock) {
+          const itemSubs = categoriesCache.filter((c) => String(c.parent_id) === String(it.category_id));
+          html += `<tr data-stock-row-id="${escapeHtml(it.id)}">
+            <td><input type="text" class="ed-name" value="${escapeHtml(it.product_name)}" /></td>
+            <td>
+              <select class="ed-cat" style="margin-bottom:4px;">
+                ${rootCats.map((c) => `<option value="${escapeHtml(c.id)}" ${String(c.id) === String(it.category_id) ? "selected" : ""}>${escapeHtml(c.name)}</option>`).join("")}
+              </select>
+              <select class="ed-sub">
+                <option value="">— Без подкатегории —</option>
+                ${itemSubs.map((s) => `<option value="${escapeHtml(s.id)}" ${String(s.id) === String(it.subcategory_id) ? "selected" : ""}>${escapeHtml(s.name)}</option>`).join("")}
+              </select>
+            </td>
+            <td><input type="number" step="1" class="ed-qty" value="${escapeHtml(String(qty))}" /></td>
+            <td><input type="number" step="1" min="0" class="ed-min" value="${escapeHtml(String(min))}" /></td>
+            <td><button type="button" class="sm save-stock-row-btn">Сохранить локально</button></td>
+          </tr>`;
+        } else {
+          html += `<tr class="${isLow ? "low-row" : ""}">
+            <td><b>${escapeHtml(it.product_name)}</b> ${isLow ? '<span class="badge danger">Заканчивается</span>' : ""}</td>
+            <td><span class="badge">${escapeHtml(catLabel + subLabel)}</span></td>
+            <td class="${isLow ? "low-qty" : ""}"><b>${formatCount(qty)}</b> шт</td>
+          </tr>`;
+        }
       }
       html += "</tbody></table>";
       wrap.innerHTML = html;
 
-      if (lowItems.length) {
+      if (isEditingStock) {
+        wrap.querySelectorAll(".ed-cat").forEach((sel) => {
+          sel.addEventListener("change", () => {
+            const tr = sel.closest("tr");
+            const subSel = tr.querySelector(".ed-sub");
+            const subs = categoriesCache.filter((c) => String(c.parent_id) === String(sel.value));
+            subSel.innerHTML = '<option value="">— Без подкатегории —</option>' +
+              subs.map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`).join("");
+          });
+        });
+
+        wrap.querySelectorAll(".save-stock-row-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const tr = btn.closest("tr");
+            const id = tr.dataset.stockRowId;
+            const nextName = tr.querySelector(".ed-name").value.trim();
+            const nextCat = tr.querySelector(".ed-cat").value;
+            const nextSub = tr.querySelector(".ed-sub").value;
+            const nextQty = Number(tr.querySelector(".ed-qty").value) || 0;
+            const nextMin = Number(tr.querySelector(".ed-min").value) || 0;
+
+            const overrides = loadJson(LOCAL_STOCK_OVERRIDES_KEY, {});
+            overrides[String(id)] = {
+              product_name: nextName,
+              category_id: nextCat,
+              subcategory_id: nextSub,
+              stock: nextQty,
+              min_threshold: nextMin
+            };
+            saveJson(LOCAL_STOCK_OVERRIDES_KEY, overrides);
+            setItemMeta(id, nextCat, nextSub);
+
+            isEditingStock = false;
+            $("toggleStockEditBtn").textContent = "Редактировать";
+            showAlert("appAlert", "ok", `Позиция «${nextName}» сохранена локально.`);
+            renderStock();
+            renderSelects();
+          });
+        });
+      }
+
+      if (!isEditingStock && lowItems.length) {
         banner.classList.remove("hidden");
         banner.textContent = "Заканчиваются позиции: " + lowItems.join(", ");
       } else {
         banner.classList.add("hidden");
       }
     }
+
+    $("toggleRawEditBtn").addEventListener("click", () => {
+      isEditingRaw = !isEditingRaw;
+      $("toggleRawEditBtn").textContent = isEditingRaw ? "Отмена" : "Редактировать";
+      renderRawStock();
+    });
+
+    function renderRawStock() {
+      const wrap = $("rawStockWrap");
+      const raws = getUniqueRawItems();
+      if (!raws.length) {
+        wrap.innerHTML = '<div class="muted">Ингредиенты ещё не добавлены.</div>';
+        return;
+      }
+
+      let html = `<table><thead><tr>
+        <th>Ингредиент</th>
+        <th>Остаток</th>
+        <th>Мин. порог</th>
+        ${isEditingRaw ? "<th>Локальное сохранение</th>" : ""}
+      </tr></thead><tbody>`;
+
+      for (const r of raws) {
+        const q = Number(r.quantity ?? 0);
+        const m = Number(r.min_threshold ?? 0);
+        const isLow = m > 0 && q <= m;
+
+        if (isEditingRaw) {
+          html += `<tr data-raw-row-id="${escapeHtml(r.id)}">
+            <td><input type="text" class="ed-raw-name" value="${escapeHtml(r.name)}" /></td>
+            <td><input type="number" step="0.01" class="ed-raw-qty" value="${escapeHtml(String(q))}" /></td>
+            <td><input type="number" step="0.01" min="0" class="ed-raw-min" value="${escapeHtml(String(m))}" /></td>
+            <td><button type="button" class="sm save-raw-row-btn">Сохранить локально</button></td>
+          </tr>`;
+        } else {
+          html += `<tr class="${isLow ? "low-row" : ""}">
+            <td><b>${escapeHtml(r.name)}</b> ${isLow ? '<span class="badge danger">Заканчивается</span>' : ""}</td>
+            <td class="${isLow ? "low-qty" : ""}"><b>${q.toFixed(2)}</b> ${escapeHtml(r.unit)}</td>
+            <td class="muted">${m.toFixed(2)} ${escapeHtml(r.unit)}</td>
+          </tr>`;
+        }
+      }
+      html += "</tbody></table>";
+      wrap.innerHTML = html;
+
+      if (isEditingRaw) {
+        wrap.querySelectorAll(".save-raw-row-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const tr = btn.closest("tr");
+            const id = tr.dataset.rawRowId;
+            const nextName = tr.querySelector(".ed-raw-name").value.trim();
+            const nextQty = Number(tr.querySelector(".ed-raw-qty").value) || 0;
+            const nextMin = Number(tr.querySelector(".ed-raw-min").value) || 0;
+
+            const overrides = loadJson(LOCAL_RAW_OVERRIDES_KEY, {});
+            overrides[String(id)] = { name: nextName, quantity: nextQty, min_threshold: nextMin };
+            saveJson(LOCAL_RAW_OVERRIDES_KEY, overrides);
+
+            isEditingRaw = false;
+            $("toggleRawEditBtn").textContent = "Редактировать";
+            showAlert("appAlert", "ok", `Ингредиент «${nextName}» сохранён локально.`);
+            renderRawStock();
+            renderSelects();
+          });
+        });
+      }
+    }
+
+    $("toggleClinicEditBtn").addEventListener("click", () => {
+      isEditingClinic = !isEditingClinic;
+      $("toggleClinicEditBtn").textContent = isEditingClinic ? "Отмена" : "Редактировать";
+      renderClinicTable();
+    });
+
+    function renderClinicTable() {
+      const wrap = $("clinicTableWrap");
+      if (!hasClinicColumn) {
+        wrap.innerHTML = '<div class="alert info">Чтобы сохранять остаток клиники в БД, добавьте колонку clinic_stock в catalog_items.</div>';
+        return;
+      }
+      const items = getUniqueCatalogItems();
+      const rowsToShow = isEditingClinic ? items : items.filter((it) => Number(it.clinic_stock || 0) > 0);
+      if (!rowsToShow.length) {
+        wrap.innerHTML = '<div class="muted">В клинике пока 0 шт.</div>';
+        return;
+      }
+
+      let html = `<table><thead><tr>
+        <th>Позиция</th>
+        <th>Количество (шт)</th>
+        <th>Где находится</th>
+        ${isEditingClinic ? "<th>Локальное сохранение</th>" : ""}
+      </tr></thead><tbody>`;
+
+      for (const it of rowsToShow) {
+        if (isEditingClinic) {
+          html += `<tr data-clinic-row-id="${escapeHtml(it.id)}">
+            <td><b>${escapeHtml(it.product_name)}</b></td>
+            <td><input type="number" step="1" min="0" class="ed-clinic-qty" value="${escapeHtml(String(it.clinic_stock || 0))}" /></td>
+            <td><span class="badge">Клиника</span></td>
+            <td><button type="button" class="sm save-clinic-row-btn">Сохранить локально</button></td>
+          </tr>`;
+        } else {
+          html += `<tr>
+            <td><b>${escapeHtml(it.product_name)}</b></td>
+            <td><b>${formatCount(it.clinic_stock)}</b> шт</td>
+            <td><span class="badge">Клиника</span></td>
+          </tr>`;
+        }
+      }
+      html += "</tbody></table>";
+      wrap.innerHTML = html;
+
+      if (isEditingClinic) {
+        wrap.querySelectorAll(".save-clinic-row-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const tr = btn.closest("tr");
+            const id = tr.dataset.clinicRowId;
+            const nextClinic = Math.max(0, Number(tr.querySelector(".ed-clinic-qty").value) || 0);
+
+            const overrides = loadJson(LOCAL_STOCK_OVERRIDES_KEY, {});
+            overrides[String(id)] = Object.assign({}, overrides[String(id)] || {}, { clinic_stock: nextClinic });
+            saveJson(LOCAL_STOCK_OVERRIDES_KEY, overrides);
+
+            isEditingClinic = false;
+            $("toggleClinicEditBtn").textContent = "Редактировать";
+            showAlert("appAlert", "ok", `Остаток в клинике сохранён локально: ${formatCount(nextClinic)} шт.`);
+            renderClinicTable();
+            renderSelects();
+          });
+        });
+      }
+    }
+
+    $("toggleCatEditBtn").addEventListener("click", () => {
+      isEditingCats = !isEditingCats;
+      $("toggleCatEditBtn").textContent = isEditingCats ? "Отмена" : "Редактировать";
+      renderRecipesBuilderList();
+    });
 
     function statusBadge(status) {
       if (status === "assembling") return '<span class="badge assembling">Собирается</span>';
@@ -1156,52 +1419,6 @@
       }
     });
 
-    function renderClinicTable() {
-      const wrap = $("clinicTableWrap");
-      if (!hasClinicColumn) {
-        wrap.innerHTML = '<div class="alert info">Чтобы сохранять остаток клиники в БД, добавьте колонку clinic_stock в catalog_items.</div>';
-        return;
-      }
-      const items = getUniqueCatalogItems();
-      const inClinic = items.filter((it) => Number(it.clinic_stock || 0) > 0);
-      if (!inClinic.length) {
-        wrap.innerHTML = '<div class="muted">В клинике пока 0 шт.</div>';
-        return;
-      }
-      let html = "<table><thead><tr><th>Позиция</th><th>Количество (шт)</th><th>Где находится</th></tr></thead><tbody>";
-      for (const it of inClinic) {
-        html += `<tr>
-          <td><b>${escapeHtml(it.product_name)}</b></td>
-          <td><b>${formatCount(it.clinic_stock)}</b> шт</td>
-          <td><span class="badge">Клиника</span></td>
-        </tr>`;
-      }
-      html += "</tbody></table>";
-      wrap.innerHTML = html;
-    }
-
-    function renderRawStock() {
-      const wrap = $("rawStockWrap");
-      const raws = getUniqueRawItems();
-      if (!raws.length) {
-        wrap.innerHTML = '<div class="muted">Ингредиенты ещё не добавлены.</div>';
-        return;
-      }
-      let html = "<table><thead><tr><th>Ингредиент</th><th>Остаток</th><th>Мин. порог</th></tr></thead><tbody>";
-      for (const r of raws) {
-        const q = Number(r.quantity ?? 0);
-        const m = Number(r.min_threshold ?? 0);
-        const isLow = m > 0 && q <= m;
-        html += `<tr class="${isLow ? "low-row" : ""}">
-          <td><b>${escapeHtml(r.name)}</b> ${isLow ? '<span class="badge danger">Заканчивается</span>' : ""}</td>
-          <td class="${isLow ? "low-qty" : ""}"><b>${q.toFixed(2)}</b> ${escapeHtml(r.unit)}</td>
-          <td class="muted">${m.toFixed(2)} ${escapeHtml(r.unit)}</td>
-        </tr>`;
-      }
-      html += "</tbody></table>";
-      wrap.innerHTML = html;
-    }
-
     function populateIncomeSelect() {
       const type = getRoleGroup() === "stock" ? "catalog" : $("incomeTargetType").value;
       const raws = getUniqueRawItems();
@@ -1295,10 +1512,49 @@
     function renderRecipesBuilderList() {
       const treeWrap = $("categoriesTreeWrap");
       const roots = categoriesCache.filter((c) => !c.parent_id);
-      treeWrap.innerHTML = roots.map((r) => {
-        const subs = categoriesCache.filter((s) => String(s.parent_id) === String(r.id));
-        return `<div style="margin-top:6px;"><b>${escapeHtml(r.name)}</b>: ${subs.length ? subs.map((s) => escapeHtml(s.name)).join(", ") : "подкатегорий пока нет"}</div>`;
-      }).join("");
+
+      if (isEditingCats) {
+        treeWrap.innerHTML = categoriesCache.map((c) => `
+          <div class="row" style="margin-top:8px;" data-cat-edit-id="${escapeHtml(c.id)}">
+            <input type="text" class="ed-cat-name" style="flex:1; padding:7px 9px; font-size:13px;" value="${escapeHtml(c.name)}" />
+            <button type="button" class="sm save-cat-row-btn">Сохранить локально</button>
+          </div>
+        `).join("");
+
+        treeWrap.querySelectorAll(".save-cat-row-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const row = btn.closest("[data-cat-edit-id]");
+            const id = row.dataset.catEditId;
+            const nextName = row.querySelector(".ed-cat-name").value.trim();
+            if (!nextName) return;
+
+            const target = categoriesCache.find((x) => String(x.id) === String(id));
+            if (target) target.name = nextName;
+
+            const localCats = loadJson(LOCAL_CATS_KEY, []);
+            const existingLocal = localCats.find((x) => String(x.id) === String(id));
+            if (existingLocal) {
+              existingLocal.name = nextName;
+            } else {
+              localCats.push({ id, name: nextName, parent_id: target ? target.parent_id : null });
+            }
+            saveJson(LOCAL_CATS_KEY, localCats);
+
+            isEditingCats = false;
+            $("toggleCatEditBtn").textContent = "Редактировать";
+            showAlert("appAlert", "ok", `Название «${nextName}» сохранено локально.`);
+            renderCategoryFilters();
+            renderStock();
+            renderSelects();
+            renderRecipesBuilderList();
+          });
+        });
+      } else {
+        treeWrap.innerHTML = roots.map((r) => {
+          const subs = categoriesCache.filter((s) => String(s.parent_id) === String(r.id));
+          return `<div style="margin-top:6px;"><b>${escapeHtml(r.name)}</b>: ${subs.length ? subs.map((s) => escapeHtml(s.name)).join(", ") : "подкатегорий пока нет"}</div>`;
+        }).join("");
+      }
 
       const wrap = $("recipesListWrap");
       if (!recipesCache.length) {
