@@ -383,6 +383,7 @@
       gap: 12px;
       box-shadow: 0 10px 28px rgba(17, 24, 28, 0.28);
       z-index: 50;
+      cursor: pointer;
     }
     .floating-cart-bar b {
       color: #FFFFFF;
@@ -407,7 +408,7 @@
 
       <div class="card">
         <h2>Продукты</h2>
-        <div class="muted" style="margin-bottom:6px;">Можно указать любое количество штук (например, для опта) и нажать «В корзину».</div>
+        <div class="muted" style="margin-bottom:6px;">Можно указать любое количество штук (например, для опта) и нажать «В корзину» — экран останется на месте, а внизу появится кнопка перехода в корзину.</div>
         <div id="shopCatalogWrap" class="shop-grid">Загрузка каталога...</div>
       </div>
 
@@ -458,12 +459,12 @@
         </form>
       </div>
 
-      <div id="floatingCartBar" class="floating-cart-bar hidden">
+      <div id="floatingCartBar" class="floating-cart-bar hidden" role="button" tabindex="0" aria-label="Открыть корзину и оформление заказа">
         <div>
           <b id="floatingCartSummary">В корзине: 0 шт</b>
-          <div id="floatingCartTotal" class="muted" style="color:#D5D2CC;"></div>
+          <div id="floatingCartTotal" class="muted" style="color:#D5D2CC;">Нажмите, чтобы перейти в корзину</div>
         </div>
-        <button type="button" id="goToCartBtn" class="sm">Перейти к оформлению</button>
+        <button type="button" id="goToCartBtn" class="sm">В корзину ↓</button>
       </div>
     </div>
 
@@ -822,7 +823,7 @@
         <div class="between">
           <div>
             <h2>Настройки витрины (?shop=1)</h2>
-            <div class="muted">Владелец настраивает описание программы, WhatsApp, цены, описания продуктов и фото. Покупатели видят только витрину.</div>
+            <div class="muted">Владелец настраивает описание программы, WhatsApp, цены, описания продуктов и фото. Фото автоматически сжимаются и загружаются в Supabase Storage (бакет <code>product-images</code>).</div>
           </div>
           <a href="?shop=1" target="_blank" rel="noopener" class="btn-link sm">Посмотреть витрину</a>
         </div>
@@ -1082,6 +1083,7 @@
   <script>
     const SUPABASE_URL = "https://gttzbijgmanuciqrlzjz.supabase.co";
     const SUPABASE_KEY = "sb_publishable_LJn5Cof_IIIZJAHHR_NHrQ_zkn_UZr3";
+    const STORAGE_BUCKET = "product-images";
     const SESSION_KEY = "sklad_zamesy_session_v18";
     const LOCAL_ORDERS_KEY = "sklad_zamesy_local_orders_v1";
     const LOCAL_CATS_KEY = "sklad_zamesy_local_cats_v1";
@@ -1516,7 +1518,9 @@
         if (totalQty > 0) {
           bar.classList.remove("hidden");
           $("floatingCartSummary").textContent = `В корзине: ${formatCount(totalQty)} шт`;
-          $("floatingCartTotal").textContent = totalSum > 0 ? `Сумма: ${formatCount(totalSum)}` : "Нажмите, чтобы заполнить данные и оформить заказ";
+          $("floatingCartTotal").textContent = totalSum > 0
+            ? `Сумма: ${formatCount(totalSum)} — нажмите, чтобы открыть корзину`
+            : "Нажмите, чтобы перейти к корзине и оформлению заказа";
         } else {
           bar.classList.add("hidden");
         }
@@ -1531,7 +1535,19 @@
     }
 
     if ($("goToCartBtn")) {
-      $("goToCartBtn").addEventListener("click", scrollToCartSection);
+      $("goToCartBtn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        scrollToCartSection();
+      });
+    }
+    if ($("floatingCartBar")) {
+      $("floatingCartBar").addEventListener("click", scrollToCartSection);
+      $("floatingCartBar").addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          scrollToCartSection();
+        }
+      });
     }
 
     function addToCart(itemId, addQty = 1) {
@@ -1552,8 +1568,7 @@
       }
       saveJson(LOCAL_CART_KEY, cartItems);
       renderShopfront();
-      showAlert("shopAlert", "ok", `Добавлено в корзину: ${item.product_name} (${formatCount(qtyToAdd)} шт). Корзина и форма заказа — ниже.`);
-      scrollToCartSection();
+      showAlert("shopAlert", "ok", `Добавлено в корзину: ${item.product_name} (${formatCount(qtyToAdd)} шт). Нажмите плавающее окошко внизу, когда захотите перейти в корзину.`);
     }
 
     function renderShopCart() {
@@ -1735,7 +1750,7 @@
       showAlert("shopAlert", "ok", `Спасибо! Заказ (${summary}) оформлен и передан на склад.`);
     });
 
-    function compressImageFile(file, maxSide = 700, quality = 0.72) {
+    function compressImageToBlob(file, maxSide = 800, quality = 0.75) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => {
@@ -1757,7 +1772,16 @@
             canvas.height = h;
             const ctx = canvas.getContext("2d");
             ctx.drawImage(img, 0, 0, w, h);
-            resolve(canvas.toDataURL("image/jpeg", quality));
+            canvas.toBlob((blob) => {
+              if (!blob) {
+                reject(new Error("Не удалось сжать изображение."));
+                return;
+              }
+              resolve({
+                blob,
+                dataUrl: canvas.toDataURL("image/jpeg", quality)
+              });
+            }, "image/jpeg", quality);
           };
           img.onerror = () => reject(new Error("Не удалось прочитать изображение."));
           img.src = reader.result;
@@ -1765,6 +1789,28 @@
         reader.onerror = () => reject(new Error("Ошибка чтения файла."));
         reader.readAsDataURL(file);
       });
+    }
+
+    async function uploadImageToStorage(itemId, blob) {
+      const filePath = `items/${encodeURIComponent(String(itemId))}-${Date.now()}.jpg`;
+      const uploadUrl = `${SUPABASE_URL.replace(/\/+$/, "")}/storage/v1/object/${STORAGE_BUCKET}/${filePath}`;
+      const resp = await fetch(uploadUrl, {
+        method: "POST",
+        headers: {
+          "apikey": SUPABASE_KEY,
+          "Authorization": "Bearer " + SUPABASE_KEY,
+          "Content-Type": "image/jpeg",
+          "x-upsert": "true"
+        },
+        body: blob
+      });
+
+      if (!resp.ok) {
+        const errText = await resp.text().catch(() => "");
+        throw new Error(`Storage HTTP ${resp.status}: ${errText.slice(0, 180)}`);
+      }
+
+      return `${SUPABASE_URL.replace(/\/+$/, "")}/storage/v1/object/public/${STORAGE_BUCKET}/${filePath}`;
     }
 
     function renderShopAdmin() {
@@ -1802,9 +1848,9 @@
               <input type="number" step="0.01" min="0" class="sf-price" value="${escapeHtml(String(meta.price))}" />
             </div>
             <div>
-              <label>Ссылка на фото или файл с устройства</label>
+              <label>Загрузить фото (бесплатно в Supabase Storage) или вставить ссылку</label>
               <div class="row">
-                <input type="text" class="sf-img-url" style="flex:1;" placeholder="https://... или загрузите файл" value="${escapeHtml(meta.image.startsWith("data:") ? "(загружено фото)" : meta.image)}" />
+                <input type="text" class="sf-img-url" style="flex:1;" placeholder="https://... или выберите файл" value="${escapeHtml(meta.image.startsWith("data:") ? "(локальное сжатое фото)" : meta.image)}" />
                 <input type="file" accept="image/*" class="sf-img-file" style="max-width:210px;" />
               </div>
             </div>
@@ -1831,14 +1877,23 @@
           const urlInputVal = card.querySelector(".sf-img-url").value.trim();
 
           let image = prev.image;
+          let storageNotice = "";
+
           if (fileInput && fileInput.files && fileInput.files[0]) {
             try {
-              image = await compressImageFile(fileInput.files[0]);
+              const compressed = await compressImageToBlob(fileInput.files[0]);
+              try {
+                image = await uploadImageToStorage(id, compressed.blob);
+                storageNotice = " Фото загружено в Supabase Storage.";
+              } catch (_) {
+                image = compressed.dataUrl;
+                storageNotice = ` Фото сжато и сохранено на устройстве (чтобы фото видели все покупатели, создайте публичный бакет «${STORAGE_BUCKET}» в Supabase Storage).`;
+              }
             } catch (err) {
               showAlert("appAlert", "err", "Ошибка обработки фото: " + err.message);
               return;
             }
-          } else if (urlInputVal && !urlInputVal.startsWith("(загружено фото)")) {
+          } else if (urlInputVal && !urlInputVal.startsWith("(локальное сжатое фото)")) {
             image = urlInputVal;
           } else if (!urlInputVal) {
             image = "";
@@ -1860,7 +1915,8 @@
             }
           }).catch(() => {});
 
-          showAlert("appAlert", "ok", `Карточка витрины для «${items.find((x) => String(x.id) === String(id))?.product_name || "товара"}» сохранена.`);
+          const prodName = items.find((x) => String(x.id) === String(id))?.product_name || "товара";
+          showAlert("appAlert", "ok", `Карточка витрины для «${prodName}» сохранена.${storageNotice}`);
           renderShopfront();
           renderShopAdmin();
         });
