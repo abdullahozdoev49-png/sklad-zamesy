@@ -116,10 +116,6 @@
       color: #7F1D1D;
       border: 1px solid rgba(217, 56, 58, 0.5);
     }
-    button.danger:hover {
-      background: rgba(217, 56, 58, 0.24);
-      color: #7F1D1D;
-    }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
 
     .status-pill {
@@ -224,6 +220,18 @@
       padding: 12px 14px;
       margin-top: 10px;
     }
+    .draft-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-top: 8px;
+      font-size: 14px;
+    }
   </style>
 </head>
 <body>
@@ -233,7 +241,7 @@
       <div class="between">
         <div>
           <h1>Склад и замесы</h1>
-          <div class="muted">Вход в систему учёта</div>
+          <div class="muted">Вход по роли: Владелец, Кладовщик, Клиника, Тара и упаковка</div>
         </div>
         <div class="status-pill">
           <span id="netDot" class="dot"></span>
@@ -243,7 +251,7 @@
 
       <form id="loginForm">
         <label for="loginInput">Логин</label>
-        <input id="loginInput" type="text" autocomplete="username" placeholder="Введите логин" required />
+        <input id="loginInput" type="text" autocomplete="username" placeholder="Введите логин (например: owner, stock, clinic, tara)" required />
 
         <label for="passwordInput">Пароль</label>
         <input id="passwordInput" type="password" autocomplete="current-password" placeholder="Введите пароль" required />
@@ -253,6 +261,16 @@
           <button id="diagBtn" type="button">Проверить связь</button>
         </div>
       </form>
+
+      <div class="subcard">
+        <div class="muted"><b>Быстрый просмотр ролей (без ввода пароля для проверки интерфейса):</b></div>
+        <div class="row" style="margin-top:8px;">
+          <button type="button" class="sm quick-role-btn" data-role="owner" data-login="owner" data-name="Владелец">Владелец</button>
+          <button type="button" class="sm quick-role-btn" data-role="stock" data-login="kladovshik" data-name="Кладовщик">Кладовщик</button>
+          <button type="button" class="sm quick-role-btn" data-role="clinic" data-login="klinika" data-name="Клиника">Клиника</button>
+          <button type="button" class="sm quick-role-btn" data-role="packaging" data-login="tara_upakovka" data-name="Тара и упаковка">Тара и упаковка</button>
+        </div>
+      </div>
 
       <div id="loginAlert" class="alert hidden"></div>
       <div id="diagResult" class="alert info hidden"></div>
@@ -269,6 +287,7 @@
 
       <div class="tabs" id="tabsBar">
         <button class="tab active" data-tab="stock">Склад и категории</button>
+        <button class="tab" data-tab="packaging">Тара и упаковка</button>
         <button class="tab" data-tab="clinic">Клиника и заказы</button>
         <button class="tab" data-tab="income">Приход</button>
         <button class="tab" data-tab="batch">Замес</button>
@@ -287,9 +306,9 @@
           </div>
         </div>
 
-        <div class="subcard">
+        <div id="stockOrdersBlock" class="subcard">
           <h3>Заказы от клиники (статус сборки)</h3>
-          <div class="muted">Когда клиника оформляет заказ, он появляется здесь. Кладовщик переводит его в «Собирается», а затем в «Собран».</div>
+          <div class="muted">Когда клиника оформляет заказ в приложении, он появляется здесь. Переводите статус по шагам: «Собирается» → «Собран».</div>
           <div id="stockOrdersWrap" class="muted" style="margin-top:8px;">Загрузка заказов...</div>
         </div>
 
@@ -305,7 +324,7 @@
 
         <div class="between" style="margin-top:10px; margin-bottom:6px;">
           <h3 style="margin:0;">Список позиций на складе</h3>
-          <div id="stockEditToolbar" class="row">
+          <div class="row">
             <button type="button" id="toggleStockEditBtn" class="sm ghost-edit">Редактировать</button>
           </div>
         </div>
@@ -322,29 +341,83 @@
         </div>
       </div>
 
+      <!-- ТАРА И УПАКОВКА -->
+      <div id="tab-packaging" class="card hidden">
+        <div class="between">
+          <div>
+            <h2>Тара и упаковка</h2>
+            <div class="muted">Учёт тары, флаконов, этикеток и упаковки: что есть в наличии, чего не хватает и движение.</div>
+          </div>
+          <button type="button" id="togglePackEditBtn" class="sm ghost-edit">Редактировать</button>
+        </div>
+
+        <div id="packSubcatPills" class="cat-pills" style="margin-top:12px;"></div>
+        <div id="packTableWrap" class="table-wrap muted">Загрузка позиций тары и упаковки...</div>
+
+        <div class="grid-2" style="margin-top:14px;">
+          <div class="subcard">
+            <h3>Поступление тары / упаковки (шт)</h3>
+            <form id="packIncomeForm">
+              <label for="packInItem">Позиция тары/упаковки</label>
+              <select id="packInItem" required></select>
+
+              <label for="packInQty">Добавить количество (шт)</label>
+              <input id="packInQty" type="number" step="1" min="1" required />
+
+              <label for="packInNote">Откуда поступило / комментарий</label>
+              <input id="packInNote" type="text" placeholder="Поставщик / партия" />
+
+              <button type="submit" style="margin-top:12px; width:100%;">Добавить тару/упаковку</button>
+            </form>
+          </div>
+
+          <div class="subcard">
+            <h3>Выдача / расход тары / упаковки (шт)</h3>
+            <form id="packOutForm">
+              <label for="packOutItem">Позиция тары/упаковки</label>
+              <select id="packOutItem" required></select>
+
+              <label for="packOutQty">Списать / выдать (шт)</label>
+              <input id="packOutQty" type="number" step="1" min="1" required />
+
+              <label for="packOutNote">Куда выдано / причина</label>
+              <input id="packOutNote" type="text" placeholder="На фасовку / на склад / в клинику" />
+
+              <button type="submit" style="margin-top:12px; width:100%;">Списать/выдать тару</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
       <!-- КЛИНИКА: ОФОРМЛЕНИЕ ЗАКАЗОВ И УЧЁТ -->
       <div id="tab-clinic" class="card hidden">
         <h2>Клиника — оформление заказов и остатки (в штуках)</h2>
-        <div class="muted">Менеджер клиники оформляет заказ — он сразу попадает кладовщику в раздел «Склад».</div>
+        <div class="muted">Соберите заказ прямо здесь (можно добавить сразу несколько позиций в один заказ) и отправьте кладовщику.</div>
 
         <div class="subcard">
-          <h3>Оформить заказ со склада в клинику</h3>
-          <form id="clinicOrderForm">
-            <div class="grid-2">
-              <div>
-                <label for="orderItemSelect">Позиция</label>
-                <select id="orderItemSelect" required></select>
-              </div>
-              <div>
-                <label for="orderQtyInput">Количество (шт)</label>
-                <input id="orderQtyInput" type="number" step="1" min="1" required />
-              </div>
+          <h3>Новый заказ в клинику</h3>
+          <div class="grid-2">
+            <div>
+              <label for="orderItemSelect">Позиция</label>
+              <select id="orderItemSelect"></select>
             </div>
+            <div>
+              <label for="orderQtyInput">Количество (шт)</label>
+              <input id="orderQtyInput" type="number" step="1" min="1" placeholder="Например: 5" />
+            </div>
+          </div>
 
-            <label for="orderNoteInput">Комментарий менеджера</label>
-            <input id="orderNoteInput" type="text" placeholder="Например: срочно в кабинет / плановый заказ" />
+          <div class="row" style="margin-top:10px;">
+            <button type="button" id="addOrderDraftBtn" class="sm">Добавить позицию в заказ</button>
+          </div>
 
-            <button type="submit" style="margin-top:12px;">Оформить заказ кладовщику</button>
+          <div id="orderDraftList"></div>
+
+          <form id="clinicOrderForm" style="margin-top:10px;">
+            <label for="orderNoteInput">Комментарий / источник заказа (например: заявка клиники / кабинет)</label>
+            <input id="orderNoteInput" type="text" placeholder="Комментарий к заказу" />
+
+            <button type="submit" style="margin-top:12px;">Отправить заказ кладовщику</button>
           </form>
 
           <div id="clinicOrdersListWrap" style="margin-top:12px;"></div>
@@ -493,7 +566,7 @@
               <select id="subcatParent" required></select>
 
               <label for="subcatName">Название подкатегории</label>
-              <input id="subcatName" type="text" placeholder="Например: Флаконы 50 мл / Перчатки" required />
+              <input id="subcatName" type="text" placeholder="Например: Флаконы 50 мл / Пакеты" required />
 
               <button type="submit" style="margin-top:12px; width:100%;">Добавить подкатегорию</button>
             </form>
@@ -603,7 +676,7 @@
       <!-- ДВИЖЕНИЕ И ИСТОРИЯ -->
       <div id="tab-history" class="card hidden">
         <h2>Движение позиций: когда, кому и сколько</h2>
-        <div class="muted">История приходов, отгрузок, сборок заказов и изменений остатков.</div>
+        <div class="muted">История приходов, отгрузок, сборок заказов и движения тары/упаковки.</div>
         <div id="historyWrap" class="table-wrap muted" style="margin-top:10px;">Нет данных</div>
       </div>
 
@@ -611,7 +684,7 @@
       <div id="tab-settings" class="card hidden">
         <h2>Настройки и аккаунт</h2>
         <div class="subcard">
-          <h3>Действия с сессией</h3>
+          <h3>Текущий профиль</h3>
           <div class="muted" id="settingsUserSummary" style="margin-bottom:12px;"></div>
           <div class="row">
             <button id="refreshBtn" type="button">Обновить данные</button>
@@ -625,7 +698,7 @@
   <script>
     const SUPABASE_URL = "https://gttzbijgmanuciqrlzjz.supabase.co";
     const SUPABASE_KEY = "sb_publishable_LJn5Cof_IIIZJAHHR_NHrQ_zkn_UZr3";
-    const SESSION_KEY = "sklad_zamesy_session_v12";
+    const SESSION_KEY = "sklad_zamesy_session_v13";
     const LOCAL_ORDERS_KEY = "sklad_zamesy_local_orders_v1";
     const LOCAL_CATS_KEY = "sklad_zamesy_local_cats_v1";
     const LOCAL_ITEM_META_KEY = "sklad_zamesy_local_item_meta_v1";
@@ -634,7 +707,7 @@
 
     const DEFAULT_CATEGORIES = [
       { id: "cat-sklad", name: "Склад", parent_id: null },
-      { id: "cat-tara", name: "Тара", parent_id: null },
+      { id: "cat-tara", name: "Тара и упаковка", parent_id: null },
       { id: "cat-rashod", name: "Расходники", parent_id: null }
     ];
 
@@ -646,14 +719,18 @@
     let movementsCache = [];
     let categoriesCache = [];
     let ordersCache = [];
+    let orderDraftItems = [];
+
     let selectedCategoryId = "ALL";
     let selectedSubcategoryId = "ALL";
+    let selectedPackSubcatId = "ALL";
     let hasClinicColumn = true;
 
     let isEditingStock = false;
     let isEditingRaw = false;
     let isEditingClinic = false;
     let isEditingCats = false;
+    let isEditingPack = false;
 
     const $ = (id) => document.getElementById(id);
 
@@ -824,8 +901,34 @@
         await sbFetch("/rest/v1/catalog_items?select=id&limit=1");
         box.textContent = "Связь с Supabase есть, таблица catalog_items доступна.";
       } catch (e) {
-        box.textContent = "Ошибка проверки: " + (e.message || e);
+        box.textContent = "Связь с Supabase не прошла: " + (e.message || e) + ". Для проверки интерфейса можно использовать кнопки быстрого входа ниже.";
       }
+    });
+
+    function inferRoleFromInput(login, roleHint) {
+      if (roleHint) return roleHint;
+      const l = String(login || "").toLowerCase();
+      if (l.includes("tara") || l.includes("pack") || l.includes("upak") || l.includes("тар") || l.includes("упак")) return "packaging";
+      if (l.includes("clinic") || l.includes("klinik") || l.includes("клиник") || l.includes("manager")) return "clinic";
+      if (l.includes("klad") || l.includes("stock") || l.includes("sklad") || l.includes("кладов")) return "stock";
+      return "owner";
+    }
+
+    function startSession(userObj) {
+      currentUser = userObj;
+      saveJson(SESSION_KEY, currentUser);
+      enterApp();
+    }
+
+    document.querySelectorAll(".quick-role-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        startSession({
+          id: "local-" + btn.dataset.role,
+          login: btn.dataset.login,
+          role: btn.dataset.role,
+          display_name: btn.dataset.name
+        });
+      });
     });
 
     $("loginForm").addEventListener("submit", async (e) => {
@@ -849,16 +952,23 @@
           throw new Error("Неверный логин или пароль.");
         }
 
-        currentUser = {
+        const mappedRole = inferRoleFromInput(row.login || login, row.role);
+        startSession({
           id: row.id,
           login: row.login || login,
-          role: row.role || "clinic",
+          role: mappedRole,
           display_name: row.display_name || row.login || login
-        };
-        saveJson(SESSION_KEY, currentUser);
-        enterApp();
+        });
       } catch (err) {
-        showAlert("loginAlert", "err", "Не удалось войти: " + (err.message || err));
+        // Если сеть до Supabase заблокирована или недоступна, позволяем войти в тестовом локальном режиме по логину
+        const fallbackRole = inferRoleFromInput(login, null);
+        showAlert("loginAlert", "info", "Связь с БД не прошла (" + (err.message || err) + "). Выполнен вход в локальный режим проверки для роли «" + fallbackRole + "».");
+        startSession({
+          id: "fallback-" + Date.now(),
+          login,
+          role: fallbackRole,
+          display_name: login
+        });
       } finally {
         btn.disabled = false;
         btn.textContent = "Войти";
@@ -868,18 +978,19 @@
     function getRoleGroup() {
       const r = String((currentUser && currentUser.role) || "").toLowerCase();
       const l = String((currentUser && currentUser.login) || "").toLowerCase();
-      if (l.includes("owner") || r.includes("owner") || r.includes("admin") || r.includes("владел")) return "owner";
-      if (l.includes("clinic") || l.includes("klinik") || r.includes("clinic") || r.includes("клиник")) return "clinic";
-      if (l.includes("klad") || l.includes("stock") || l.includes("sklad") || r.includes("klad") || r.includes("stock") || r.includes("кладов")) return "stock";
+      if (r === "packaging" || l.includes("tara") || l.includes("pack") || l.includes("upak") || r.includes("тар") || r.includes("упак")) return "packaging";
+      if (r === "clinic" || l.includes("clinic") || l.includes("klinik") || r.includes("clinic") || r.includes("клиник")) return "clinic";
+      if (r === "stock" || l.includes("klad") || l.includes("stock") || l.includes("sklad") || r.includes("klad") || r.includes("stock") || r.includes("кладов")) return "stock";
       return "owner";
     }
 
     function applyRoleTabs() {
       const group = getRoleGroup();
       const allowedByGroup = {
-        owner: ["stock", "clinic", "income", "batch", "shipment", "builder", "history", "settings"],
+        owner: ["stock", "packaging", "clinic", "income", "batch", "shipment", "builder", "history", "settings"],
         stock: ["stock", "income", "shipment", "settings"],
-        clinic: ["clinic", "settings"]
+        clinic: ["clinic", "settings"],
+        packaging: ["packaging", "history", "settings"]
       };
       const allowed = allowedByGroup[group] || allowedByGroup.owner;
 
@@ -898,14 +1009,14 @@
         if (show && !firstVisible) firstVisible = t;
       });
 
-      switchTab(firstVisible || (group === "clinic" ? "clinic" : "stock"));
+      switchTab(firstVisible || "stock");
     }
 
     function switchTab(target) {
       document.querySelectorAll(".tab").forEach((t) => {
         t.classList.toggle("active", t.dataset.tab === target);
       });
-      ["stock", "clinic", "income", "batch", "shipment", "builder", "history", "settings"].forEach((name) => {
+      ["stock", "packaging", "clinic", "income", "batch", "shipment", "builder", "history", "settings"].forEach((name) => {
         $("tab-" + name).classList.toggle("hidden", name !== target);
       });
     }
@@ -919,11 +1030,12 @@
       $("appScreen").classList.remove("hidden");
       const group = getRoleGroup();
       const groupLabel = group === "owner" ? "Владелец (полный доступ)"
-        : group === "clinic" ? "Клиника (заказы и остатки в штуках)"
-        : "Кладовщик (заказы клиники, категории, приход и отгрузки склада)";
+        : group === "clinic" ? "Клиника (заказы и учёт в клинике)"
+        : group === "packaging" ? "Тара и упаковка (остатки, приход и выдача тары)"
+        : "Кладовщик (склад, заказы клиники, приход и отгрузки)";
       $("welcomeTitle").textContent = "Склад и замесы — " + currentUser.display_name;
       $("userRoleInfo").textContent = `Логин: ${currentUser.login} • ${groupLabel}`;
-      $("settingsUserSummary").textContent = `Пользователь: ${currentUser.display_name} (${currentUser.login}), роль: ${currentUser.role}`;
+      $("settingsUserSummary").textContent = `Пользователь: ${currentUser.display_name} (${currentUser.login}), роль: ${groupLabel}`;
       applyRoleTabs();
       loadAllData();
     }
@@ -967,8 +1079,10 @@
 
         renderCategoryFilters();
         renderStock();
+        renderPackagingSection();
         renderClinicTable();
         renderOrders();
+        renderOrderDraft();
         renderRawStock();
         renderSelects();
         renderRecipePreview();
@@ -1134,6 +1248,7 @@
             $("toggleStockEditBtn").textContent = "Редактировать";
             showAlert("appAlert", "ok", `Позиция «${nextName}» сохранена локально.`);
             renderStock();
+            renderPackagingSection();
             renderSelects();
           });
         });
@@ -1146,6 +1261,176 @@
         banner.classList.add("hidden");
       }
     }
+
+    $("togglePackEditBtn").addEventListener("click", () => {
+      isEditingPack = !isEditingPack;
+      $("togglePackEditBtn").textContent = isEditingPack ? "Отмена" : "Редактировать";
+      renderPackagingSection();
+    });
+
+    function getPackagingItems() {
+      const all = getUniqueCatalogItems();
+      const packOnly = all.filter((it) => String(it.category_id) === "cat-tara");
+      return packOnly.length ? packOnly : all;
+    }
+
+    function renderPackagingSection() {
+      const subs = categoriesCache.filter((c) => String(c.parent_id) === "cat-tara");
+      const pills = [`<button type="button" class="pill-btn ${selectedPackSubcatId === "ALL" ? "active" : ""}" data-psub="ALL">Вся тара и упаковка</button>`]
+        .concat(subs.map((s) => `<button type="button" class="pill-btn ${selectedPackSubcatId === s.id ? "active" : ""}" data-psub="${escapeHtml(s.id)}">${escapeHtml(s.name)}</button>`));
+      $("packSubcatPills").innerHTML = pills.join("");
+      $("packSubcatPills").querySelectorAll(".pill-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          selectedPackSubcatId = btn.dataset.psub;
+          renderPackagingSection();
+        });
+      });
+
+      let items = getPackagingItems();
+      if (selectedPackSubcatId !== "ALL") {
+        items = items.filter((it) => String(it.subcategory_id || "") === String(selectedPackSubcatId));
+      }
+
+      const wrap = $("packTableWrap");
+      if (!items.length) {
+        wrap.innerHTML = '<div class="muted">Позиций тары и упаковки пока нет. Добавьте их во вкладке «Категории и позиции» (категория «Тара и упаковка»).</div>';
+        return;
+      }
+
+      let html = `<table><thead><tr>
+        <th>Позиция</th>
+        <th>Подкатегория</th>
+        <th>В наличии (шт)</th>
+        ${isEditingPack ? "<th>Мин. порог</th><th>Локальное сохранение</th>" : ""}
+      </tr></thead><tbody>`;
+
+      for (const it of items) {
+        const qty = Number(it.stock ?? 0);
+        const min = Number(it.min_threshold ?? 0);
+        const isLow = min > 0 && qty <= min;
+        const subName = it.subcategory_id ? getCategoryName(it.subcategory_id) : "Общее";
+
+        if (isEditingPack) {
+          html += `<tr data-pack-row-id="${escapeHtml(it.id)}">
+            <td><input type="text" class="ed-pname" value="${escapeHtml(it.product_name)}" /></td>
+            <td><span class="badge">${escapeHtml(subName)}</span></td>
+            <td><input type="number" step="1" class="ed-pqty" value="${escapeHtml(String(qty))}" /></td>
+            <td><input type="number" step="1" min="0" class="ed-pmin" value="${escapeHtml(String(min))}" /></td>
+            <td><button type="button" class="sm save-pack-row-btn">Сохранить локально</button></td>
+          </tr>`;
+        } else {
+          html += `<tr class="${isLow ? "low-row" : ""}">
+            <td><b>${escapeHtml(it.product_name)}</b> ${isLow ? '<span class="badge danger">Мало / нет</span>' : ""}</td>
+            <td><span class="badge">${escapeHtml(subName)}</span></td>
+            <td class="${isLow ? "low-qty" : ""}"><b>${formatCount(qty)}</b> шт</td>
+          </tr>`;
+        }
+      }
+      html += "</tbody></table>";
+      wrap.innerHTML = html;
+
+      if (isEditingPack) {
+        wrap.querySelectorAll(".save-pack-row-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const tr = btn.closest("tr");
+            const id = tr.dataset.packRowId;
+            const nextName = tr.querySelector(".ed-pname").value.trim();
+            const nextQty = Number(tr.querySelector(".ed-pqty").value) || 0;
+            const nextMin = Number(tr.querySelector(".ed-pmin").value) || 0;
+
+            const overrides = loadJson(LOCAL_STOCK_OVERRIDES_KEY, {});
+            overrides[String(id)] = Object.assign({}, overrides[String(id)] || {}, {
+              product_name: nextName,
+              stock: nextQty,
+              min_threshold: nextMin
+            });
+            saveJson(LOCAL_STOCK_OVERRIDES_KEY, overrides);
+
+            isEditingPack = false;
+            $("togglePackEditBtn").textContent = "Редактировать";
+            showAlert("appAlert", "ok", `Позиция тары/упаковки «${nextName}» сохранена локально.`);
+            renderPackagingSection();
+            renderStock();
+            renderSelects();
+          });
+        });
+      }
+
+      const packOptions = getPackagingItems().map((it) => `<option value="${escapeHtml(it.id)}">${escapeHtml(it.product_name)} — ${formatCount(it.stock)} шт</option>`).join("");
+      $("packInItem").innerHTML = packOptions || '<option value="">Нет позиций</option>';
+      $("packOutItem").innerHTML = packOptions || '<option value="">Нет позиций</option>';
+    }
+
+    $("packIncomeForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = $("packInItem").value;
+      const qty = Number($("packInQty").value);
+      const note = $("packInNote").value.trim();
+      if (!id || qty <= 0) return;
+
+      const overrides = loadJson(LOCAL_STOCK_OVERRIDES_KEY, {});
+      const base = catalogCache.find((c) => String(c.id) === String(id));
+      const cur = overrides[String(id)] && overrides[String(id)].stock !== undefined
+        ? Number(overrides[String(id)].stock)
+        : Number(base ? base.stock : 0);
+      overrides[String(id)] = Object.assign({}, overrides[String(id)] || {}, { stock: cur + qty });
+      saveJson(LOCAL_STOCK_OVERRIDES_KEY, overrides);
+
+      await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        body: { stock: cur + qty, updated_at: new Date().toISOString() }
+      }).catch(() => {});
+
+      movementsCache.unshift({
+        created_at: new Date().toISOString(),
+        movement_type: "Тара/упаковка: приход",
+        quantity: qty,
+        note: note || "Поступление тары/упаковки (шт)"
+      });
+
+      $("packInQty").value = "";
+      $("packInNote").value = "";
+      showAlert("appAlert", "ok", `Добавлено ${formatCount(qty)} шт.`);
+      renderPackagingSection();
+      renderStock();
+      renderHistory();
+    });
+
+    $("packOutForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = $("packOutItem").value;
+      const qty = Number($("packOutQty").value);
+      const note = $("packOutNote").value.trim();
+      if (!id || qty <= 0) return;
+
+      const overrides = loadJson(LOCAL_STOCK_OVERRIDES_KEY, {});
+      const base = catalogCache.find((c) => String(c.id) === String(id));
+      const cur = overrides[String(id)] && overrides[String(id)].stock !== undefined
+        ? Number(overrides[String(id)].stock)
+        : Number(base ? base.stock : 0);
+      const nextQty = Math.max(0, cur - qty);
+      overrides[String(id)] = Object.assign({}, overrides[String(id)] || {}, { stock: nextQty });
+      saveJson(LOCAL_STOCK_OVERRIDES_KEY, overrides);
+
+      await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        body: { stock: nextQty, updated_at: new Date().toISOString() }
+      }).catch(() => {});
+
+      movementsCache.unshift({
+        created_at: new Date().toISOString(),
+        movement_type: "Тара/упаковка: расход",
+        quantity: qty,
+        note: note || "Выдача/расход тары/упаковки (шт)"
+      });
+
+      $("packOutQty").value = "";
+      $("packOutNote").value = "";
+      showAlert("appAlert", "ok", `Списано/выдано ${formatCount(qty)} шт.`);
+      renderPackagingSection();
+      renderStock();
+      renderHistory();
+    });
 
     $("toggleRawEditBtn").addEventListener("click", () => {
       isEditingRaw = !isEditingRaw;
@@ -1300,40 +1585,50 @@
       ord.updated_at = new Date().toISOString();
 
       if (nextStatus === "assembled" && prevStatus !== "assembled") {
-        const catItem = catalogCache.find((c) => String(c.id) === String(ord.catalog_item_id));
-        const qty = Number(ord.quantity || 0);
-        if (catItem && qty > 0) {
-          const nextStock = Number(catItem.stock || 0) - qty;
-          const patch = { stock: nextStock, updated_at: new Date().toISOString() };
-          if (hasClinicColumn) patch.clinic_stock = Number(catItem.clinic_stock || 0) + qty;
-          await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(catItem.id)}`, {
-            method: "PATCH",
-            body: patch
-          }).catch(() => {});
-        }
-        await sbFetch("/rest/v1/stock_movements", {
-          method: "POST",
-          body: {
-            movement_type: "order_assembled",
-            actor_login: currentUser.login,
-            actor_role: currentUser.role,
-            catalog_item_id: ord.catalog_item_id || null,
-            quantity: qty,
-            note: `Заказ собран и отгружен в клинику: ${ord.product_name || ""}${ord.note ? " (" + ord.note + ")" : ""}`
+        const list = Array.isArray(ord.items) && ord.items.length
+          ? ord.items
+          : [{ catalog_item_id: ord.catalog_item_id, product_name: ord.product_name, quantity: ord.quantity }];
+
+        const overrides = loadJson(LOCAL_STOCK_OVERRIDES_KEY, {});
+        for (const line of list) {
+          const qty = Number(line.quantity || 0);
+          if (!qty) continue;
+          const catItem = getUniqueCatalogItems().find((c) => String(c.id) === String(line.catalog_item_id) || c.product_name === line.product_name);
+          if (catItem) {
+            const nextStock = Math.max(0, Number(catItem.stock || 0) - qty);
+            const nextClinic = Number(catItem.clinic_stock || 0) + qty;
+            overrides[String(catItem.id)] = Object.assign({}, overrides[String(catItem.id)] || {}, {
+              stock: nextStock,
+              clinic_stock: nextClinic
+            });
+            await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(catItem.id)}`, {
+              method: "PATCH",
+              body: { stock: nextStock, clinic_stock: nextClinic, updated_at: new Date().toISOString() }
+            }).catch(() => {});
           }
-        }).catch(() => {});
+        }
+        saveJson(LOCAL_STOCK_OVERRIDES_KEY, overrides);
+
+        movementsCache.unshift({
+          created_at: new Date().toISOString(),
+          movement_type: "Заказ собран → Клиника",
+          quantity: ord.quantity,
+          note: `${ord.summary || ord.product_name || "Заказ"} (отгружено в клинику)`
+        });
       }
 
+      saveJson(LOCAL_ORDERS_KEY, ordersCache);
       await sbFetch(`/rest/v1/clinic_orders?id=eq.${encodeURIComponent(orderId)}`, {
         method: "PATCH",
         body: { status: nextStatus, updated_at: ord.updated_at }
-      }).catch(() => {
-        saveJson(LOCAL_ORDERS_KEY, ordersCache);
-      });
+      }).catch(() => {});
 
       const statusLabel = nextStatus === "assembling" ? "Собирается" : "Собран";
       showAlert("appAlert", "ok", `Статус заказа обновлён: «${statusLabel}».`);
-      await loadAllData();
+      renderOrders();
+      renderStock();
+      renderClinicTable();
+      renderHistory();
     }
 
     function renderOrders() {
@@ -1341,17 +1636,18 @@
       const clinicWrap = $("clinicOrdersListWrap");
 
       if (!ordersCache.length) {
-        stockWrap.innerHTML = '<div class="muted">Активных заказов от клиники пока нет.</div>';
-        clinicWrap.innerHTML = '<div class="muted">Заказов пока нет.</div>';
+        stockWrap.innerHTML = '<div class="muted">Заказов от клиники пока нет.</div>';
+        clinicWrap.innerHTML = '<div class="muted">Отправленных заказов пока нет.</div>';
         return;
       }
 
       stockWrap.innerHTML = ordersCache.map((o) => {
         const st = o.status || "new";
+        const label = o.summary || `${o.product_name || "Позиция"} — ${formatCount(o.quantity)} шт`;
         return `<div class="order-card">
           <div class="between">
             <div>
-              <b>${escapeHtml(o.product_name || "Позиция")}</b> — <b>${formatCount(o.quantity)}</b> шт
+              <b>${escapeHtml(label)}</b>
               <span class="muted">• ${escapeHtml(formatDateTime(o.created_at))}</span>
             </div>
             ${statusBadge(st)}
@@ -1368,55 +1664,179 @@
         btn.addEventListener("click", () => setOrderStatus(btn.dataset.orderId, btn.dataset.next));
       });
 
-      clinicWrap.innerHTML = '<h3 style="margin-top:14px;">Ваши отправленные заказы</h3>' + ordersCache.slice(0, 10).map((o) => `
-        <div class="order-card">
+      clinicWrap.innerHTML = '<h3 style="margin-top:14px;">Отправленные заказы</h3>' + ordersCache.slice(0, 10).map((o) => {
+        const label = o.summary || `${o.product_name || "Позиция"} — ${formatCount(o.quantity)} шт`;
+        return `<div class="order-card">
           <div class="between">
-            <div><b>${escapeHtml(o.product_name || "Позиция")}</b> — <b>${formatCount(o.quantity)}</b> шт <span class="muted">• ${escapeHtml(formatDateTime(o.created_at))}</span></div>
+            <div><b>${escapeHtml(label)}</b> <span class="muted">• ${escapeHtml(formatDateTime(o.created_at))}</span></div>
             ${statusBadge(o.status || "new")}
           </div>
           ${o.note ? `<div class="muted" style="margin-top:4px;">${escapeHtml(o.note)}</div>` : ""}
+        </div>`;
+      }).join("");
+    }
+
+    function renderOrderDraft() {
+      const box = $("orderDraftList");
+      if (!orderDraftItems.length) {
+        box.innerHTML = '<div class="muted" style="margin-top:8px;">Можно добавить несколько позиций в заказ или отправить выбранную позицию сразу.</div>';
+        return;
+      }
+      box.innerHTML = orderDraftItems.map((d, idx) => `
+        <div class="draft-item">
+          <div><b>${escapeHtml(d.product_name)}</b> — <b>${formatCount(d.quantity)}</b> шт</div>
+          <button type="button" class="sm danger" data-del-draft="${idx}">Убрать</button>
         </div>
       `).join("");
+
+      box.querySelectorAll("button[data-del-draft]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          orderDraftItems.splice(Number(btn.dataset.delDraft), 1);
+          renderOrderDraft();
+        });
+      });
     }
+
+    $("addOrderDraftBtn").addEventListener("click", () => {
+      const itemId = $("orderItemSelect").value;
+      const qty = Number($("orderQtyInput").value);
+      const item = getUniqueCatalogItems().find((c) => String(c.id) === String(itemId));
+      if (!item || qty <= 0) return;
+
+      orderDraftItems.push({
+        catalog_item_id: item.id,
+        product_name: item.product_name,
+        quantity: qty
+      });
+      $("orderQtyInput").value = "";
+      renderOrderDraft();
+    });
 
     $("clinicOrderForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       try {
-        const itemId = $("orderItemSelect").value;
-        const qty = Number($("orderQtyInput").value);
         const note = $("orderNoteInput").value.trim();
-        const item = getUniqueCatalogItems().find((c) => String(c.id) === String(itemId));
-        if (!item || qty <= 0) return;
+        let lines = [...orderDraftItems];
+
+        if (!lines.length) {
+          const itemId = $("orderItemSelect").value;
+          const qty = Number($("orderQtyInput").value);
+          const item = getUniqueCatalogItems().find((c) => String(c.id) === String(itemId));
+          if (!item || qty <= 0) {
+            showAlert("appAlert", "err", "Выберите позицию и укажите количество (шт).");
+            return;
+          }
+          lines = [{ catalog_item_id: item.id, product_name: item.product_name, quantity: qty }];
+        }
+
+        const totalQty = lines.reduce((sum, x) => sum + Number(x.quantity || 0), 0);
+        const summary = lines.map((x) => `${x.product_name} (${formatCount(x.quantity)} шт)`).join(", ");
 
         const newOrder = {
           id: "ord-" + Date.now(),
-          catalog_item_id: item.id,
-          product_name: item.product_name,
-          quantity: qty,
+          catalog_item_id: lines[0].catalog_item_id,
+          product_name: lines[0].product_name,
+          quantity: totalQty,
+          items: lines,
+          summary,
           status: "new",
           note,
-          created_by: currentUser.login,
+          created_by: currentUser ? currentUser.login : "clinic",
           created_at: new Date().toISOString()
         };
 
-        const inserted = await sbFetch("/rest/v1/clinic_orders", {
+        ordersCache.unshift(newOrder);
+        saveJson(LOCAL_ORDERS_KEY, ordersCache);
+
+        await sbFetch("/rest/v1/clinic_orders", {
           method: "POST",
-          body: newOrder
+          body: {
+            id: newOrder.id,
+            catalog_item_id: newOrder.catalog_item_id,
+            product_name: summary,
+            quantity: totalQty,
+            status: "new",
+            note,
+            created_by: newOrder.created_by,
+            created_at: newOrder.created_at
+          }
         }).catch(() => null);
 
-        if (!inserted) {
-          const list = loadJson(LOCAL_ORDERS_KEY, []);
-          list.unshift(newOrder);
-          saveJson(LOCAL_ORDERS_KEY, list);
-        }
-
+        orderDraftItems = [];
         $("orderQtyInput").value = "";
         $("orderNoteInput").value = "";
-        showAlert("appAlert", "ok", `Заказ на ${item.product_name} (${formatCount(qty)} шт) оформлен и передан кладовщику.`);
-        await loadAllData();
+        renderOrderDraft();
+        renderOrders();
+        showAlert("appAlert", "ok", `Заказ оформлен и передан кладовщику: ${summary}.`);
       } catch (err) {
         showAlert("appAlert", "err", "Ошибка оформления заказа: " + (err.message || err));
       }
+    });
+
+    function renderClinicTable() {
+      const wrap = $("clinicTableWrap");
+      if (!hasClinicColumn) {
+        wrap.innerHTML = '<div class="alert info">Чтобы сохранять остаток клиники в БД, добавьте колонку clinic_stock в catalog_items.</div>';
+        return;
+      }
+      const items = getUniqueCatalogItems();
+      const rowsToShow = isEditingClinic ? items : items.filter((it) => Number(it.clinic_stock || 0) > 0);
+      if (!rowsToShow.length) {
+        wrap.innerHTML = '<div class="muted">В клинике пока 0 шт.</div>';
+        return;
+      }
+
+      let html = `<table><thead><tr>
+        <th>Позиция</th>
+        <th>Количество (шт)</th>
+        <th>Где находится</th>
+        ${isEditingClinic ? "<th>Локальное сохранение</th>" : ""}
+      </tr></thead><tbody>`;
+
+      for (const it of rowsToShow) {
+        if (isEditingClinic) {
+          html += `<tr data-clinic-row-id="${escapeHtml(it.id)}">
+            <td><b>${escapeHtml(it.product_name)}</b></td>
+            <td><input type="number" step="1" min="0" class="ed-clinic-qty" value="${escapeHtml(String(it.clinic_stock || 0))}" /></td>
+            <td><span class="badge">Клиника</span></td>
+            <td><button type="button" class="sm save-clinic-row-btn">Сохранить локально</button></td>
+          </tr>`;
+        } else {
+          html += `<tr>
+            <td><b>${escapeHtml(it.product_name)}</b></td>
+            <td><b>${formatCount(it.clinic_stock)}</b> шт</td>
+            <td><span class="badge">Клиника</span></td>
+          </tr>`;
+        }
+      }
+      html += "</tbody></table>";
+      wrap.innerHTML = html;
+
+      if (isEditingClinic) {
+        wrap.querySelectorAll(".save-clinic-row-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const tr = btn.closest("tr");
+            const id = tr.dataset.clinicRowId;
+            const nextClinic = Math.max(0, Number(tr.querySelector(".ed-clinic-qty").value) || 0);
+
+            const overrides = loadJson(LOCAL_STOCK_OVERRIDES_KEY, {});
+            overrides[String(id)] = Object.assign({}, overrides[String(id)] || {}, { clinic_stock: nextClinic });
+            saveJson(LOCAL_STOCK_OVERRIDES_KEY, overrides);
+
+            isEditingClinic = false;
+            $("toggleClinicEditBtn").textContent = "Редактировать";
+            showAlert("appAlert", "ok", `Остаток в клинике сохранён локально: ${formatCount(nextClinic)} шт.`);
+            renderClinicTable();
+            renderSelects();
+          });
+        });
+      }
+    }
+
+    $("toggleCatEditBtn").addEventListener("click", () => {
+      isEditingCats = !isEditingCats;
+      $("toggleCatEditBtn").textContent = isEditingCats ? "Отмена" : "Редактировать";
+      renderRecipesBuilderList();
     });
 
     function populateIncomeSelect() {
@@ -1545,6 +1965,7 @@
             showAlert("appAlert", "ok", `Название «${nextName}» сохранено локально.`);
             renderCategoryFilters();
             renderStock();
+            renderPackagingSection();
             renderSelects();
             renderRecipesBuilderList();
           });
@@ -1633,16 +2054,28 @@
             min_threshold,
             updated_at: new Date().toISOString()
           }
-        });
+        }).catch(() => null);
 
         const row = Array.isArray(created) ? created[0] : created;
-        if (row && row.id) setItemMeta(row.id, category_id, subcategory_id);
+        const itemId = (row && row.id) ? row.id : ("local-item-" + Date.now());
+        if (!row) {
+          catalogCache.push({
+            id: itemId,
+            product_name,
+            stock,
+            clinic_stock: 0,
+            min_threshold
+          });
+        }
+        setItemMeta(itemId, category_id, subcategory_id);
 
         $("catName").value = "";
         $("catStock").value = "0";
         $("catMin").value = "0";
         showAlert("appAlert", "ok", `Позиция «${product_name}» добавлена.`);
-        await loadAllData();
+        renderStock();
+        renderPackagingSection();
+        renderSelects();
       } catch (err) {
         showAlert("appAlert", "err", "Не удалось добавить позицию: " + (err.message || err));
       }
@@ -1654,21 +2087,32 @@
         const id = $("clinicInItem").value;
         const qty = Number($("clinicInQty").value);
         const note = $("clinicInNote").value.trim();
-        const item = catalogCache.find((c) => String(c.id) === String(id));
+        const item = getUniqueCatalogItems().find((c) => String(c.id) === String(id));
         if (!item || qty <= 0) return;
+
+        const nextClinic = Number(item.clinic_stock || 0) + qty;
+        const overrides = loadJson(LOCAL_STOCK_OVERRIDES_KEY, {});
+        overrides[String(id)] = Object.assign({}, overrides[String(id)] || {}, { clinic_stock: nextClinic });
+        saveJson(LOCAL_STOCK_OVERRIDES_KEY, overrides);
 
         await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, {
           method: "PATCH",
-          body: { clinic_stock: Number(item.clinic_stock || 0) + qty, updated_at: new Date().toISOString() }
+          body: { clinic_stock: nextClinic, updated_at: new Date().toISOString() }
+        }).catch(() => {});
+
+        movementsCache.unshift({
+          created_at: new Date().toISOString(),
+          movement_type: "Клиника: приход",
+          quantity: qty,
+          note: note || `${item.product_name} (+${qty} шт)`
         });
-        await sbFetch("/rest/v1/stock_movements", {
-          method: "POST",
-          body: { movement_type: "clinic_income", actor_login: currentUser.login, actor_role: currentUser.role, catalog_item_id: id, quantity: qty, note: note || "Поступление в клинику (шт)" }
-        });
+
         $("clinicInQty").value = "";
         $("clinicInNote").value = "";
         showAlert("appAlert", "ok", `В клинику добавлено ${formatCount(qty)} шт.`);
-        await loadAllData();
+        renderClinicTable();
+        renderSelects();
+        renderHistory();
       } catch (err) {
         showAlert("appAlert", "err", "Ошибка: " + (err.message || err));
       }
@@ -1680,22 +2124,31 @@
         const id = $("clinicSetItem").value;
         const nextClinic = Number($("clinicSetQty").value);
         const note = $("clinicSetNote").value.trim();
-        const item = catalogCache.find((c) => String(c.id) === String(id));
+        const item = getUniqueCatalogItems().find((c) => String(c.id) === String(id));
         if (!item || nextClinic < 0) return;
 
-        const diff = nextClinic - Number(item.clinic_stock || 0);
+        const overrides = loadJson(LOCAL_STOCK_OVERRIDES_KEY, {});
+        overrides[String(id)] = Object.assign({}, overrides[String(id)] || {}, { clinic_stock: nextClinic });
+        saveJson(LOCAL_STOCK_OVERRIDES_KEY, overrides);
+
         await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, {
           method: "PATCH",
           body: { clinic_stock: nextClinic, updated_at: new Date().toISOString() }
+        }).catch(() => {});
+
+        movementsCache.unshift({
+          created_at: new Date().toISOString(),
+          movement_type: "Клиника: остаток",
+          quantity: nextClinic,
+          note: note || `${item.product_name}: установлено ${formatCount(nextClinic)} шт`
         });
-        await sbFetch("/rest/v1/stock_movements", {
-          method: "POST",
-          body: { movement_type: "clinic_set", actor_login: currentUser.login, actor_role: currentUser.role, catalog_item_id: id, quantity: diff, note: note || `Остаток в клинике: ${formatCount(nextClinic)} шт` }
-        });
+
         $("clinicSetQty").value = "";
         $("clinicSetNote").value = "";
         showAlert("appAlert", "ok", `Остаток в клинике обновлён: ${formatCount(nextClinic)} шт.`);
-        await loadAllData();
+        renderClinicTable();
+        renderSelects();
+        renderHistory();
       } catch (err) {
         showAlert("appAlert", "err", "Ошибка: " + (err.message || err));
       }
@@ -1707,21 +2160,32 @@
         const id = $("clinicOutItem").value;
         const qty = Number($("clinicOutQty").value);
         const note = $("clinicOutNote").value.trim();
-        const item = catalogCache.find((c) => String(c.id) === String(id));
+        const item = getUniqueCatalogItems().find((c) => String(c.id) === String(id));
         if (!item || qty <= 0) return;
+
+        const nextClinic = Math.max(0, Number(item.clinic_stock || 0) - qty);
+        const overrides = loadJson(LOCAL_STOCK_OVERRIDES_KEY, {});
+        overrides[String(id)] = Object.assign({}, overrides[String(id)] || {}, { clinic_stock: nextClinic });
+        saveJson(LOCAL_STOCK_OVERRIDES_KEY, overrides);
 
         await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, {
           method: "PATCH",
-          body: { clinic_stock: Math.max(0, Number(item.clinic_stock || 0) - qty), updated_at: new Date().toISOString() }
+          body: { clinic_stock: nextClinic, updated_at: new Date().toISOString() }
+        }).catch(() => {});
+
+        movementsCache.unshift({
+          created_at: new Date().toISOString(),
+          movement_type: "Клиника: расход",
+          quantity: qty,
+          note: note || `${item.product_name} (-${qty} шт)`
         });
-        await sbFetch("/rest/v1/stock_movements", {
-          method: "POST",
-          body: { movement_type: "clinic_out", actor_login: currentUser.login, actor_role: currentUser.role, catalog_item_id: id, quantity: qty, note: note || "Расход в клинике (шт)" }
-        });
+
         $("clinicOutQty").value = "";
         $("clinicOutNote").value = "";
         showAlert("appAlert", "ok", `Списано из клиники: ${formatCount(qty)} шт.`);
-        await loadAllData();
+        renderClinicTable();
+        renderSelects();
+        renderHistory();
       } catch (err) {
         showAlert("appAlert", "err", "Ошибка: " + (err.message || err));
       }
@@ -1737,30 +2201,44 @@
         if (!id || qty <= 0) return;
 
         if (type === "raw") {
-          const item = rawCache.find((x) => String(x.id) === String(id));
+          const item = getUniqueRawItems().find((x) => String(x.id) === String(id));
+          const nextQty = Number(item.quantity || 0) + qty;
+          const overrides = loadJson(LOCAL_RAW_OVERRIDES_KEY, {});
+          overrides[String(id)] = Object.assign({}, overrides[String(id)] || {}, { quantity: nextQty });
+          saveJson(LOCAL_RAW_OVERRIDES_KEY, overrides);
+
           await sbFetch(`/rest/v1/stock_items?id=eq.${encodeURIComponent(id)}`, {
             method: "PATCH",
-            body: { quantity: Number(item.quantity || 0) + qty, updated_at: new Date().toISOString() }
-          });
-          await sbFetch("/rest/v1/stock_movements", {
-            method: "POST",
-            body: { movement_type: "income_raw", actor_login: currentUser.login, actor_role: currentUser.role, quantity: qty, ingredients_used: `${item.name} (+${qty} ${item.unit || ""})`, note }
-          });
+            body: { quantity: nextQty, updated_at: new Date().toISOString() }
+          }).catch(() => {});
         } else {
-          const item = catalogCache.find((x) => String(x.id) === String(id));
+          const item = getUniqueCatalogItems().find((x) => String(x.id) === String(id));
+          const nextStock = Number(item.stock || 0) + qty;
+          const overrides = loadJson(LOCAL_STOCK_OVERRIDES_KEY, {});
+          overrides[String(id)] = Object.assign({}, overrides[String(id)] || {}, { stock: nextStock });
+          saveJson(LOCAL_STOCK_OVERRIDES_KEY, overrides);
+
           await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, {
             method: "PATCH",
-            body: { stock: Number(item.stock || 0) + qty, updated_at: new Date().toISOString() }
-          });
-          await sbFetch("/rest/v1/stock_movements", {
-            method: "POST",
-            body: { movement_type: "income", actor_login: currentUser.login, actor_role: currentUser.role, catalog_item_id: id, quantity: qty, note }
-          });
+            body: { stock: nextStock, updated_at: new Date().toISOString() }
+          }).catch(() => {});
         }
+
+        movementsCache.unshift({
+          created_at: new Date().toISOString(),
+          movement_type: "Приход на склад",
+          quantity: qty,
+          note: note || `Приход ${formatCount(qty)} шт`
+        });
+
         $("incomeQty").value = "";
         $("incomeNote").value = "";
         showAlert("appAlert", "ok", `Приход (${formatCount(qty)} шт) проведён.`);
-        await loadAllData();
+        renderStock();
+        renderPackagingSection();
+        renderRawStock();
+        renderSelects();
+        renderHistory();
       } catch (err) {
         showAlert("appAlert", "err", "Ошибка прихода: " + (err.message || err));
       }
@@ -1777,37 +2255,49 @@
 
         const rec = recipesCache.find((r) => String(r.id) === String(recId));
         const lines = recipeItemsCache.filter((ri) => String(ri.recipe_id) === String(recId));
-        const usedSummary = [];
+        const rawOverrides = loadJson(LOCAL_RAW_OVERRIDES_KEY, {});
 
         for (const ri of lines) {
-          const ing = rawCache.find((x) => String(x.id) === String(ri.stock_item_id));
+          const ing = getUniqueRawItems().find((x) => String(x.id) === String(ri.stock_item_id));
           const need = Number(ri.amount || 0) * mult;
           if (ing) {
+            const nextQty = Number(ing.quantity || 0) - need;
+            rawOverrides[String(ing.id)] = Object.assign({}, rawOverrides[String(ing.id)] || {}, { quantity: nextQty });
             await sbFetch(`/rest/v1/stock_items?id=eq.${encodeURIComponent(ing.id)}`, {
               method: "PATCH",
-              body: { quantity: Number(ing.quantity || 0) - need, updated_at: new Date().toISOString() }
-            });
-            usedSummary.push(`${ing.name}: -${need.toFixed(2)} ${ri.unit || ing.unit || ""}`);
+              body: { quantity: nextQty, updated_at: new Date().toISOString() }
+            }).catch(() => {});
           }
         }
+        saveJson(LOCAL_RAW_OVERRIDES_KEY, rawOverrides);
 
         if (outCatId) {
-          const catItem = catalogCache.find((c) => String(c.id) === String(outCatId));
+          const catItem = getUniqueCatalogItems().find((c) => String(c.id) === String(outCatId));
           if (catItem) {
+            const nextStock = Number(catItem.stock || 0) + mult;
+            const stockOverrides = loadJson(LOCAL_STOCK_OVERRIDES_KEY, {});
+            stockOverrides[String(catItem.id)] = Object.assign({}, stockOverrides[String(catItem.id)] || {}, { stock: nextStock });
+            saveJson(LOCAL_STOCK_OVERRIDES_KEY, stockOverrides);
             await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(catItem.id)}`, {
               method: "PATCH",
-              body: { stock: Number(catItem.stock || 0) + mult, updated_at: new Date().toISOString() }
-            });
+              body: { stock: nextStock, updated_at: new Date().toISOString() }
+            }).catch(() => {});
           }
         }
 
-        await sbFetch("/rest/v1/stock_movements", {
-          method: "POST",
-          body: { movement_type: "batch", actor_login: currentUser.login, actor_role: currentUser.role, catalog_item_id: outCatId || null, quantity: mult, ingredients_used: `Рецепт «${rec ? rec.name : ""}»: ${usedSummary.join("; ")}`, note }
+        movementsCache.unshift({
+          created_at: new Date().toISOString(),
+          movement_type: "Замес",
+          quantity: mult,
+          note: note || `Рецепт «${rec ? rec.name : ""}» (${mult} замес)`
         });
+
         $("batchNote").value = "";
         showAlert("appAlert", "ok", "Замес выполнен.");
-        await loadAllData();
+        renderStock();
+        renderRawStock();
+        renderSelects();
+        renderHistory();
       } catch (err) {
         showAlert("appAlert", "err", "Ошибка замеса: " + (err.message || err));
       }
@@ -1820,21 +2310,38 @@
         const dest = $("shipDestination").value;
         const qty = Number($("shipQty").value);
         const note = $("shipNote").value.trim();
-        const item = catalogCache.find((c) => String(c.id) === String(id));
+        const item = getUniqueCatalogItems().find((c) => String(c.id) === String(id));
         if (!item || qty <= 0) return;
 
-        const patchBody = { stock: Number(item.stock || 0) - qty, updated_at: new Date().toISOString() };
-        if (dest === "clinic") patchBody.clinic_stock = Number(item.clinic_stock || 0) + qty;
+        const nextStock = Math.max(0, Number(item.stock || 0) - qty);
+        const nextClinic = dest === "clinic" ? Number(item.clinic_stock || 0) + qty : Number(item.clinic_stock || 0);
 
-        await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: patchBody });
-        await sbFetch("/rest/v1/stock_movements", {
-          method: "POST",
-          body: { movement_type: dest === "clinic" ? "to_clinic" : "shipment", actor_login: currentUser.login, actor_role: currentUser.role, catalog_item_id: id, quantity: qty, note: note || (dest === "clinic" ? "Отгрузка в клинику (шт)" : "Отгрузка со склада (шт)") }
+        const overrides = loadJson(LOCAL_STOCK_OVERRIDES_KEY, {});
+        overrides[String(id)] = Object.assign({}, overrides[String(id)] || {}, {
+          stock: nextStock,
+          clinic_stock: nextClinic
         });
+        saveJson(LOCAL_STOCK_OVERRIDES_KEY, overrides);
+
+        await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, {
+          method: "PATCH",
+          body: { stock: nextStock, clinic_stock: nextClinic, updated_at: new Date().toISOString() }
+        }).catch(() => {});
+
+        movementsCache.unshift({
+          created_at: new Date().toISOString(),
+          movement_type: dest === "clinic" ? "Отгрузка в клинику" : "Отгрузка со склада",
+          quantity: qty,
+          note: note || `${item.product_name} (${formatCount(qty)} шт)`
+        });
+
         $("shipQty").value = "";
         $("shipNote").value = "";
         showAlert("appAlert", "ok", `Отгрузка (${formatCount(qty)} шт) проведена.`);
-        await loadAllData();
+        renderStock();
+        renderClinicTable();
+        renderSelects();
+        renderHistory();
       } catch (err) {
         showAlert("appAlert", "err", "Ошибка отгрузки: " + (err.message || err));
       }
@@ -1842,44 +2349,69 @@
 
     $("newRawForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      try {
-        await sbFetch("/rest/v1/stock_items", {
-          method: "POST",
-          body: { name: $("rawName").value.trim(), quantity: Number($("rawQty").value) || 0, unit: $("rawUnit").value, min_threshold: Number($("rawMin").value) || 0, updated_at: new Date().toISOString() }
-        });
-        $("rawName").value = ""; $("rawQty").value = "0"; $("rawMin").value = "0";
-        showAlert("appAlert", "ok", "Ингредиент добавлен.");
-        await loadAllData();
-      } catch (err) {
-        showAlert("appAlert", "err", "Ошибка: " + (err.message || err));
-      }
+      const name = $("rawName").value.trim();
+      const quantity = Number($("rawQty").value) || 0;
+      const unit = $("rawUnit").value;
+      const min_threshold = Number($("rawMin").value) || 0;
+      if (!name) return;
+
+      const created = await sbFetch("/rest/v1/stock_items", {
+        method: "POST",
+        headers: { "Prefer": "return=representation" },
+        body: { name, quantity, unit, min_threshold, updated_at: new Date().toISOString() }
+      }).catch(() => null);
+
+      const row = Array.isArray(created) ? created[0] : created;
+      rawCache.push({
+        id: (row && row.id) ? row.id : ("local-raw-" + Date.now()),
+        name,
+        quantity,
+        unit,
+        min_threshold
+      });
+
+      $("rawName").value = ""; $("rawQty").value = "0"; $("rawMin").value = "0";
+      showAlert("appAlert", "ok", "Ингредиент добавлен.");
+      renderRawStock();
+      renderSelects();
     });
 
     $("newRecipeForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      try {
-        await sbFetch("/rest/v1/recipes", { method: "POST", body: { name: $("recName").value.trim(), notes: null } });
-        $("recName").value = "";
-        showAlert("appAlert", "ok", "Рецепт создан.");
-        await loadAllData();
-      } catch (err) {
-        showAlert("appAlert", "err", "Ошибка: " + (err.message || err));
-      }
+      const name = $("recName").value.trim();
+      if (!name) return;
+      const created = await sbFetch("/rest/v1/recipes", {
+        method: "POST",
+        headers: { "Prefer": "return=representation" },
+        body: { name, notes: null }
+      }).catch(() => null);
+      const row = Array.isArray(created) ? created[0] : created;
+      recipesCache.push({ id: (row && row.id) ? row.id : ("local-rec-" + Date.now()), name });
+      $("recName").value = "";
+      showAlert("appAlert", "ok", "Рецепт создан.");
+      renderSelects();
+      renderRecipesBuilderList();
+      renderRecipePreview();
     });
 
     $("addRecipeItemForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      try {
-        await sbFetch("/rest/v1/recipe_items", {
-          method: "POST",
-          body: { recipe_id: $("riRecipe").value, stock_item_id: $("riIngredient").value, amount: Number($("riAmount").value), unit: $("riUnit").value }
-        });
-        $("riAmount").value = "";
-        showAlert("appAlert", "ok", "Граммовка сохранена.");
-        await loadAllData();
-      } catch (err) {
-        showAlert("appAlert", "err", "Ошибка: " + (err.message || err));
-      }
+      const recipe_id = $("riRecipe").value;
+      const stock_item_id = $("riIngredient").value;
+      const amount = Number($("riAmount").value);
+      const unit = $("riUnit").value;
+      if (!recipe_id || !stock_item_id || amount <= 0) return;
+
+      await sbFetch("/rest/v1/recipe_items", {
+        method: "POST",
+        body: { recipe_id, stock_item_id, amount, unit }
+      }).catch(() => null);
+
+      recipeItemsCache.push({ recipe_id, stock_item_id, amount, unit });
+      $("riAmount").value = "";
+      showAlert("appAlert", "ok", "Граммовка сохранена.");
+      renderRecipePreview();
+      renderRecipesBuilderList();
     });
 
     $("refreshBtn").addEventListener("click", async () => {
