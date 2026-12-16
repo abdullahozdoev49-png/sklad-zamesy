@@ -285,6 +285,7 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
       background: #FFFFFF;
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -345,6 +346,18 @@
       font-weight: 700;
       color: var(--p-433);
     }
+    .add-qty-input {
+      width: 82px;
+      padding: 7px 8px;
+      font-size: 14px;
+      text-align: center;
+    }
+    .cart-qty-input {
+      width: 78px;
+      padding: 5px 8px;
+      font-size: 14px;
+      text-align: center;
+    }
     .thumb-preview {
       width: 56px;
       height: 56px;
@@ -394,6 +407,7 @@
 
       <div class="card">
         <h2>Продукты</h2>
+        <div class="muted" style="margin-bottom:6px;">Можно указать любое количество штук (например, для опта) и нажать «В корзину».</div>
         <div id="shopCatalogWrap" class="shop-grid">Загрузка каталога...</div>
       </div>
 
@@ -416,10 +430,11 @@
             </div>
           </div>
 
-          <label for="shopClientAddress">Город / район и адрес доставки</label>
-          <input id="shopClientAddress" type="text" placeholder="Например: Мадинати / Каир, корпус..." required />
-
           <div class="grid-2">
+            <div>
+              <label for="shopClientEmail">Электронная почта (Email)</label>
+              <input id="shopClientEmail" type="email" placeholder="name@example.com" />
+            </div>
             <div>
               <label for="shopPaymentMethod">Способ оплаты / получения</label>
               <select id="shopPaymentMethod">
@@ -428,11 +443,13 @@
                 <option value="Самовывоз">Самовывоз</option>
               </select>
             </div>
-            <div>
-              <label for="shopClientNote">Комментарий к заказу</label>
-              <input id="shopClientNote" type="text" placeholder="Пожелания по доставке или времени" />
-            </div>
           </div>
+
+          <label for="shopClientAddress">Город / район и точный адрес доставки</label>
+          <input id="shopClientAddress" type="text" placeholder="Например: Мадинати / Каир, корпус..." required />
+
+          <label for="shopClientNote">Комментарий к заказу</label>
+          <input id="shopClientNote" type="text" placeholder="Пожелания по доставке, времени или опту" />
 
           <div class="row" style="margin-top:14px;">
             <button id="submitShopOrderBtn" type="submit" style="flex:1;">Оформить заказ</button>
@@ -775,14 +792,16 @@
                 <input id="newClientPhone" type="text" placeholder="+20..." />
               </div>
               <div>
+                <label for="newClientEmail">Электронная почта (Email)</label>
+                <input id="newClientEmail" type="email" placeholder="name@example.com" />
+              </div>
+              <div>
                 <label for="newClientAddress">Город / адрес</label>
                 <input id="newClientAddress" type="text" placeholder="Город, адрес доставки" />
               </div>
-              <div>
-                <label for="newClientNote">Заметка / что заказывает</label>
-                <input id="newClientNote" type="text" placeholder="Комментарий или выбранная программа" />
-              </div>
             </div>
+            <label for="newClientNote">Заметка / что заказывает</label>
+            <input id="newClientNote" type="text" placeholder="Комментарий или выбранная программа" />
             <div class="row" style="margin-top:12px;">
               <button type="submit" class="sm">Сохранить клиента</button>
               <button type="button" id="cancelAddClientBtn" class="sm ghost-edit">Закрыть</button>
@@ -791,8 +810,8 @@
         </div>
 
         <div style="margin-top:14px;">
-          <label for="clientSearchInput">Поиск по имени, номеру телефона, адресу или товару</label>
-          <input id="clientSearchInput" type="search" placeholder="Введите имя, цифры телефона или название позиции..." />
+          <label for="clientSearchInput">Поиск по имени, телефону, почте, адресу или товару</label>
+          <input id="clientSearchInput" type="search" placeholder="Введите имя, цифры телефона, почту или название позиции..." />
         </div>
 
         <div id="clientsListWrap" class="table-wrap muted" style="margin-top:12px;">Загрузка клиентов...</div>
@@ -1230,14 +1249,16 @@
       return String(phone || "").replace(/[^\d]/g, "");
     }
 
-    async function upsertClientFromOrder({ name, phone, address, orderSummary, orderAmount, note }) {
+    async function upsertClientFromOrder({ name, phone, email, address, orderSummary, orderAmount, note }) {
       const cleanName = String(name || "").trim();
       const cleanPhone = String(phone || "").trim();
+      const cleanEmail = String(email || "").trim();
       const normPhone = normalizePhone(cleanPhone);
       const cleanAddress = String(address || "").trim();
 
       const existing = clientsCache.find((c) => {
         if (normPhone && normalizePhone(c.phone) === normPhone) return true;
+        if (cleanEmail && String(c.email || "").trim().toLowerCase() === cleanEmail.toLowerCase()) return true;
         return cleanName && String(c.name || "").trim().toLowerCase() === cleanName.toLowerCase();
       });
 
@@ -1245,6 +1266,7 @@
       if (existing) {
         existing.name = cleanName || existing.name;
         existing.phone = cleanPhone || existing.phone;
+        existing.email = cleanEmail || existing.email || "";
         existing.address = cleanAddress || existing.address;
         existing.orders_count = Number(existing.orders_count || 0) + 1;
         existing.total_amount = Number(existing.total_amount || 0) + Number(orderAmount || 0);
@@ -1259,6 +1281,7 @@
           body: {
             name: existing.name,
             phone: existing.phone,
+            email: existing.email,
             address: existing.address,
             orders_count: existing.orders_count,
             total_amount: existing.total_amount,
@@ -1272,6 +1295,7 @@
           id: "cli-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
           name: cleanName || "Клиент без имени",
           phone: cleanPhone,
+          email: cleanEmail,
           address: cleanAddress,
           orders_count: 1,
           total_amount: Number(orderAmount || 0),
@@ -1434,6 +1458,7 @@
         catWrap.innerHTML = items.map((it) => {
           const meta = getShopProductMeta(it.id);
           const inStock = Number(it.stock || 0) > 0;
+          const inCart = cartItems.find((x) => String(x.id) === String(it.id));
           const imgHtml = meta.image
             ? `<img src="${escapeHtml(meta.image)}" alt="${escapeHtml(it.product_name)}" class="shop-img" />`
             : `<div class="shop-img-placeholder">Фото скоро появится</div>`;
@@ -1442,7 +1467,7 @@
             `Здравствуйте! Интересует продукт: ${it.product_name}${meta.price > 0 ? ` (${formatCount(meta.price)})` : ""}.`
           );
 
-          return `<div class="shop-card">
+          return `<div class="shop-card" data-shop-card-id="${escapeHtml(it.id)}">
             <div>
               ${imgHtml}
               <div class="between" style="margin-top:10px;">
@@ -1450,12 +1475,14 @@
                 <span class="badge ${inStock ? "ok-pill" : "new"}">${inStock ? "В наличии" : "Под заказ"}</span>
               </div>
               ${meta.description ? `<div class="muted" style="margin-top:6px; line-height:1.45;">${escapeHtml(meta.description)}</div>` : ""}
+              ${inCart ? `<div class="muted" style="margin-top:6px; color:var(--ok); font-weight:600;">В корзине: ${formatCount(inCart.qty)} шт</div>` : ""}
             </div>
             <div>
               <div class="between" style="margin-top:8px;">
                 <span class="price-tag">${meta.price > 0 ? formatCount(meta.price) : "Цена по запросу"}</span>
               </div>
               <div class="row" style="margin-top:10px;">
+                <input type="number" step="1" min="1" value="1" class="add-qty-input" aria-label="Количество штук" />
                 <button type="button" class="sm add-to-cart-btn" data-item-id="${escapeHtml(it.id)}" style="flex:1;">В корзину</button>
                 <a href="${waItemUrl}" target="_blank" rel="noopener" class="btn-link wa-btn sm">WhatsApp</a>
               </div>
@@ -1464,7 +1491,12 @@
         }).join("");
 
         catWrap.querySelectorAll(".add-to-cart-btn").forEach((btn) => {
-          btn.addEventListener("click", () => addToCart(btn.dataset.itemId));
+          btn.addEventListener("click", () => {
+            const card = btn.closest("[data-shop-card-id]");
+            const qtyInput = card ? card.querySelector(".add-qty-input") : null;
+            const qtyVal = Math.max(1, Math.floor(Number(qtyInput && qtyInput.value) || 1));
+            addToCart(btn.dataset.itemId, qtyVal);
+          });
         });
       }
 
@@ -1502,24 +1534,25 @@
       $("goToCartBtn").addEventListener("click", scrollToCartSection);
     }
 
-    function addToCart(itemId) {
+    function addToCart(itemId, addQty = 1) {
+      const qtyToAdd = Math.max(1, Math.floor(Number(addQty) || 1));
       const item = getUniqueCatalogItems().find((c) => String(c.id) === String(itemId));
       if (!item) return;
       const meta = getShopProductMeta(item.id);
       const found = cartItems.find((x) => String(x.id) === String(item.id));
       if (found) {
-        found.qty += 1;
+        found.qty = Number(found.qty || 0) + qtyToAdd;
       } else {
         cartItems.push({
           id: item.id,
           name: item.product_name,
           price: meta.price > 0 ? meta.price : 0,
-          qty: 1
+          qty: qtyToAdd
         });
       }
       saveJson(LOCAL_CART_KEY, cartItems);
-      renderShopCart();
-      showAlert("shopAlert", "ok", `Добавлено в корзину: ${item.product_name}. Корзина и форма заказа — ниже.`);
+      renderShopfront();
+      showAlert("shopAlert", "ok", `Добавлено в корзину: ${item.product_name} (${formatCount(qtyToAdd)} шт). Корзина и форма заказа — ниже.`);
       scrollToCartSection();
     }
 
@@ -1538,10 +1571,11 @@
         return `<div class="draft-item">
           <div>
             <b>${escapeHtml(c.name)}</b>
-            <span class="muted">(${formatCount(c.qty)} шт${c.price > 0 ? ` × ${formatCount(c.price)} = ${formatCount(lineSum)}` : ""})</span>
+            <span class="muted">${c.price > 0 ? `(${formatCount(c.price)} за шт → <b>${formatCount(lineSum)}</b>)` : "(цена по запросу)"}</span>
           </div>
           <div class="row">
             <button type="button" class="sm ghost-edit cart-dec-btn" data-idx="${idx}">−</button>
+            <input type="number" step="1" min="1" class="cart-qty-input" data-idx="${idx}" value="${escapeHtml(String(c.qty))}" aria-label="Количество в корзине" />
             <button type="button" class="sm ghost-edit cart-inc-btn" data-idx="${idx}">+</button>
             <button type="button" class="sm danger cart-del-btn" data-idx="${idx}">✕</button>
           </div>
@@ -1550,13 +1584,23 @@
 
       box.innerHTML = rows + `<div style="margin-top:10px;"><b>Итого: ${total > 0 ? formatCount(total) : "по запросу"}</b></div>`;
 
+      box.querySelectorAll(".cart-qty-input").forEach((inp) => {
+        inp.addEventListener("change", () => {
+          const i = Number(inp.dataset.idx);
+          const nextQty = Math.max(1, Math.floor(Number(inp.value) || 1));
+          cartItems[i].qty = nextQty;
+          saveJson(LOCAL_CART_KEY, cartItems);
+          renderShopfront();
+        });
+      });
+
       box.querySelectorAll(".cart-dec-btn").forEach((b) => {
         b.addEventListener("click", () => {
           const i = Number(b.dataset.idx);
           if (cartItems[i].qty > 1) cartItems[i].qty -= 1;
           else cartItems.splice(i, 1);
           saveJson(LOCAL_CART_KEY, cartItems);
-          renderShopCart();
+          renderShopfront();
         });
       });
 
@@ -1565,7 +1609,7 @@
           const i = Number(b.dataset.idx);
           cartItems[i].qty += 1;
           saveJson(LOCAL_CART_KEY, cartItems);
-          renderShopCart();
+          renderShopfront();
         });
       });
 
@@ -1574,7 +1618,7 @@
           const i = Number(b.dataset.idx);
           cartItems.splice(i, 1);
           saveJson(LOCAL_CART_KEY, cartItems);
-          renderShopCart();
+          renderShopfront();
         });
       });
     }
@@ -1582,6 +1626,7 @@
     function composeShopOrderText() {
       const name = $("shopClientName").value.trim() || "Не указано";
       const phone = $("shopClientPhone").value.trim() || "Не указан";
+      const email = $("shopClientEmail").value.trim();
       const address = $("shopClientAddress").value.trim() || "Не указан";
       const payment = $("shopPaymentMethod").value;
       const note = $("shopClientNote").value.trim();
@@ -1592,6 +1637,7 @@
         "Новый заказ с витрины:",
         `Клиент: ${name}`,
         `Телефон/WhatsApp: ${phone}`,
+        email ? `Email: ${email}` : "",
         `Адрес: ${address}`,
         `Оплата/получение: ${payment}`,
         lines ? "Состав:\n" + lines : "Состав: не выбран",
@@ -1619,6 +1665,7 @@
 
       const clientName = $("shopClientName").value.trim();
       const clientPhone = $("shopClientPhone").value.trim();
+      const clientEmail = $("shopClientEmail").value.trim();
       const clientAddress = $("shopClientAddress").value.trim();
       const paymentMethod = $("shopPaymentMethod").value;
       const clientNote = $("shopClientNote").value.trim();
@@ -1629,6 +1676,7 @@
       const fullNote = [
         `Клиент: ${clientName}`,
         clientPhone ? `Тел: ${clientPhone}` : "",
+        clientEmail ? `Email: ${clientEmail}` : "",
         clientAddress ? `Адрес: ${clientAddress}` : "",
         paymentMethod ? `Оплата: ${paymentMethod}` : "",
         clientNote ? `Коммент: ${clientNote}` : ""
@@ -1653,6 +1701,7 @@
       await upsertClientFromOrder({
         name: clientName,
         phone: clientPhone,
+        email: clientEmail,
         address: clientAddress,
         orderSummary: summary,
         orderAmount: totalAmount,
@@ -1682,7 +1731,7 @@
       cartItems = [];
       saveJson(LOCAL_CART_KEY, []);
       $("shopOrderForm").reset();
-      renderShopCart();
+      renderShopfront();
       showAlert("shopAlert", "ok", `Спасибо! Заказ (${summary}) оформлен и передан на склад.`);
     });
 
@@ -1854,6 +1903,7 @@
       e.preventDefault();
       const name = $("newClientName").value.trim();
       const phone = $("newClientPhone").value.trim();
+      const email = $("newClientEmail").value.trim();
       const address = $("newClientAddress").value.trim();
       const note = $("newClientNote").value.trim();
       if (!name) return;
@@ -1863,6 +1913,7 @@
         id: "cli-" + Date.now(),
         name,
         phone,
+        email,
         address,
         orders_count: 0,
         total_amount: 0,
@@ -1891,7 +1942,7 @@
 
       const filtered = clientsCache.filter((c) => {
         if (!q) return true;
-        const hay = [c.name, c.phone, c.address, c.last_order, c.note].map((x) => String(x || "").toLowerCase()).join(" ");
+        const hay = [c.name, c.phone, c.email, c.address, c.last_order, c.note].map((x) => String(x || "").toLowerCase()).join(" ");
         if (hay.includes(q)) return true;
         if (qDigits && normalizePhone(c.phone).includes(qDigits)) return true;
         return false;
@@ -1904,16 +1955,17 @@
 
       let html = `<table><thead><tr>
         <th>Клиент</th>
-        <th>Телефон / WhatsApp</th>
+        <th>Телефон / Email</th>
         <th>Адрес</th>
         <th>Заказы</th>
         <th>Последний заказ / заметка</th>
       </tr></thead><tbody>`;
 
       for (const c of filtered) {
+        const contacts = [c.phone, c.email].filter(Boolean).join(" • ") || "—";
         html += `<tr>
           <td><b>${escapeHtml(c.name || "—")}</b></td>
-          <td>${escapeHtml(c.phone || "—")}</td>
+          <td>${escapeHtml(contacts)}</td>
           <td>${escapeHtml(c.address || "—")}</td>
           <td><span class="badge">${formatCount(c.orders_count || 0)}</span></td>
           <td class="muted">${escapeHtml([c.last_order, c.note].filter(Boolean).join(" • ") || "—")}</td>
