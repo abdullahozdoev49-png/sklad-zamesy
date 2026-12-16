@@ -5,19 +5,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Склад и замесы</title>
   <link rel="manifest" href="./manifest.json" />
-  <meta name="theme-color" content="#1e293b" />
+  <meta name="theme-color" content="#1D252D" />
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --card-2: #273549;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --ok: #22c55e;
-      --warn: #f59e0b;
-      --err: #ef4444;
-      --border: #334155;
+      /* Фирменная палитра Pantone */
+      --p-433: #1D252D;       /* Тёмный графит / глубокий угольно-синий */
+      --p-431: #5B6770;       /* Стальной серо-синий */
+      --p-368: #78BE20;       /* Фирменный зелёный акцент */
+      --p-368-dark: #5F9B14;  /* Насыщенный зелёный для наведения/контраста */
+      --p-179: #F4F3F1;       /* Светлый кремово-белый */
+      --p-179-soft: #ECEAE6;  /* Мягкий светлый фон для подкарточек */
+
+      --bg: var(--p-179);
+      --card: #FFFFFF;
+      --card-2: var(--p-179-soft);
+      --text: var(--p-433);
+      --muted: var(--p-431);
+      --accent: var(--p-368);
+      --accent-ink: #11181C;
+      --ok: #2E8540;
+      --warn: #C97A16;
+      --err: #D9383A;
+      --border: #D5D2CC;
       --radius: 14px;
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -36,32 +45,36 @@
       border-radius: var(--radius);
       padding: 18px;
       margin-bottom: 14px;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+      box-shadow: 0 6px 20px rgba(29, 37, 45, 0.08);
     }
     .subcard {
-      background: #0b1220;
+      background: var(--card-2);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 14px;
       margin-top: 12px;
     }
-    h1, h2, h3 { margin: 0 0 12px; }
+    h1, h2, h3 { margin: 0 0 12px; color: var(--p-433); }
     h1 { font-size: 22px; }
     h2 { font-size: 18px; }
-    h3 { font-size: 15px; color: var(--accent); }
+    h3 { font-size: 15px; color: var(--p-431); }
     .muted { color: var(--muted); font-size: 13px; }
     .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
     .between { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-    label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 5px; }
+    label { display: block; font-size: 13px; color: var(--p-431); font-weight: 500; margin: 10px 0 5px; }
     input, select, textarea {
       width: 100%;
       padding: 11px 12px;
       border-radius: 10px;
       border: 1px solid var(--border);
-      background: #0b1220;
-      color: var(--text);
+      background: #FFFFFF;
+      color: var(--p-433);
       font-size: 15px;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid var(--p-368);
+      border-color: var(--p-368-dark);
     }
     button {
       border: none;
@@ -71,10 +84,22 @@
       font-weight: 600;
       cursor: pointer;
       background: var(--accent);
-      color: #082f49;
+      color: var(--accent-ink);
+      transition: background 0.15s ease;
     }
-    button.secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
-    button.danger { background: rgba(239,68,68,0.18); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); }
+    button:hover { background: var(--p-368-dark); color: #FFFFFF; }
+    button.secondary {
+      background: var(--p-433);
+      color: var(--p-179);
+      border: 1px solid var(--p-433);
+    }
+    button.secondary:hover { background: var(--p-431); border-color: var(--p-431); color: #FFFFFF; }
+    button.danger {
+      background: rgba(217, 56, 58, 0.12);
+      color: #991B1B;
+      border: 1px solid rgba(217, 56, 58, 0.45);
+    }
+    button.danger:hover { background: rgba(217, 56, 58, 0.22); color: #7F1D1D; }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
     .status-pill {
       display: inline-flex;
@@ -83,11 +108,12 @@
       padding: 5px 10px;
       border-radius: 999px;
       font-size: 12px;
-      background: var(--card-2);
+      background: var(--p-179-soft);
+      color: var(--p-433);
       border: 1px solid var(--border);
     }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
-    .dot.ok { background: var(--ok); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--p-431); }
+    .dot.ok { background: var(--p-368); }
     .dot.err { background: var(--err); }
     .dot.warn { background: var(--warn); }
     .alert {
@@ -100,32 +126,37 @@
       white-space: pre-wrap;
       word-break: break-word;
     }
-    .alert.err { background: rgba(239,68,68,0.18); border: 1px solid rgba(239,68,68,0.55); color: #fecaca; }
-    .alert.ok { background: rgba(34,197,94,0.15); border: 1px solid rgba(34,197,94,0.45); color: #bbf7d0; }
-    .alert.info { background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.35); color: #bae6fd; }
+    .alert.err { background: rgba(217, 56, 58, 0.14); border: 1px solid rgba(217, 56, 58, 0.5); color: #881337; }
+    .alert.ok { background: rgba(120, 190, 32, 0.18); border: 1px solid var(--p-368-dark); color: #1E3A09; }
+    .alert.info { background: rgba(91, 103, 112, 0.14); border: 1px solid var(--p-431); color: var(--p-433); }
     .tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; }
     .tab {
       background: var(--card);
-      color: var(--muted);
+      color: var(--p-431);
       border: 1px solid var(--border);
       padding: 9px 14px;
       border-radius: 10px;
       white-space: nowrap;
     }
-    .tab.active { background: var(--accent); color: #082f49; border-color: var(--accent); }
+    .tab:hover { background: var(--p-179-soft); color: var(--p-433); }
+    .tab.active {
+      background: var(--p-433);
+      color: var(--p-179);
+      border-color: var(--p-433);
+    }
     .table-wrap { width: 100%; overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
     th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
-    th { color: var(--muted); font-weight: 600; font-size: 12px; }
+    th { color: var(--p-431); font-weight: 600; font-size: 12px; }
     tr.low-row {
-      background: rgba(239, 68, 68, 0.22);
-      color: #fecaca;
+      background: rgba(217, 56, 58, 0.16);
+      color: #7F1D1D;
     }
     tr.low-row td {
-      border-bottom-color: rgba(239, 68, 68, 0.45);
+      border-bottom-color: rgba(217, 56, 58, 0.35);
     }
     .low-qty {
-      color: #f87171;
+      color: #B91C1C;
       font-weight: 700;
     }
     .badge {
@@ -133,14 +164,14 @@
       padding: 3px 9px;
       border-radius: 999px;
       font-size: 12px;
-      background: var(--card-2);
-      color: var(--text);
+      background: var(--p-179-soft);
+      color: var(--p-433);
       border: 1px solid var(--border);
     }
     .badge.danger {
-      background: rgba(239, 68, 68, 0.28);
-      color: #fecaca;
-      border-color: rgba(239, 68, 68, 0.65);
+      background: rgba(217, 56, 58, 0.2);
+      color: #7F1D1D;
+      border-color: rgba(217, 56, 58, 0.55);
     }
   </style>
 </head>
@@ -459,7 +490,7 @@
   <script>
     const SUPABASE_URL = "https://gttzbijgmanuciqrlzjz.supabase.co";
     const SUPABASE_KEY = "sb_publishable_LJn5Cof_IIIZJAHHR_NHrQ_zkn_UZr3";
-    const SESSION_KEY = "sklad_zamesy_session_v8";
+    const SESSION_KEY = "sklad_zamesy_session_v9";
 
     let currentUser = null;
     let catalogCache = [];
@@ -631,7 +662,6 @@
       }
     });
 
-    // Три роли: owner (владелец), stock (кладовщик), clinic (работник/администратор клиники)
     function getRoleGroup() {
       const r = String((currentUser && currentUser.role) || "").toLowerCase();
       const l = String((currentUser && currentUser.login) || "").toLowerCase();
@@ -643,7 +673,6 @@
 
     function applyRoleTabs() {
       const group = getRoleGroup();
-      // Кладовщик: только остатки, приход, отгрузка, настройки (без замесов и рецептов)
       const allowedByGroup = {
         owner: ["stock", "clinic", "income", "batch", "shipment", "builder", "history", "settings"],
         stock: ["stock", "income", "shipment", "settings"],
@@ -938,7 +967,6 @@
       wrap.innerHTML = html;
     }
 
-    // Клиника: добавить поступление (шт)
     $("clinicIncomeForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       try {
@@ -975,7 +1003,6 @@
       }
     });
 
-    // Клиника: задать фактический остаток (шт)
     $("clinicSetForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       try {
@@ -1014,7 +1041,6 @@
       }
     });
 
-    // Клиника: расход / выдача (шт)
     $("clinicOutForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       try {
@@ -1051,7 +1077,6 @@
       }
     });
 
-    // Приход на склад
     $("incomeForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       try {
@@ -1108,7 +1133,6 @@
       }
     });
 
-    // Замес
     $("batchForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       try {
@@ -1167,7 +1191,6 @@
       }
     });
 
-    // Отгрузка со склада (в клинику с автодобавлением в клинику или внешняя)
     $("shipmentForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       try {
@@ -1216,7 +1239,6 @@
       }
     });
 
-    // Новая позиция в каталог
     $("newCatalogForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       try {
@@ -1249,7 +1271,6 @@
       }
     });
 
-    // Новый ингредиент
     $("newRawForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       try {
@@ -1279,7 +1300,6 @@
       }
     });
 
-    // Новый рецепт
     $("newRecipeForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       try {
@@ -1300,7 +1320,6 @@
       }
     });
 
-    // Граммовка в рецепт
     $("addRecipeItemForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       try {
