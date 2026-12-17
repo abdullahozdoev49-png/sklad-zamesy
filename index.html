@@ -425,6 +425,14 @@
   <div class="container">
     <!-- ПРИЁМ И ОФОРМЛЕНИЕ ЗАКАЗОВ -->
     <div id="shopScreen" class="hidden">
+      <div class="dhikr-bar" aria-label="Поминание Аллаха">
+        <div class="dhikr-content">
+          <div class="dhikr-ar" data-dhikr-ar>سُبْحَانَ اللَّهِ</div>
+          <div class="dhikr-ru" data-dhikr-ru>Пречист Аллах</div>
+        </div>
+        <button type="button" class="dhikr-next-btn" data-dhikr-next title="Следующее поминание" aria-label="Следующее поминание">↻</button>
+      </div>
+
       <div class="card">
         <div class="between">
           <div>
@@ -432,14 +440,6 @@
             <div id="shopProgramDesc" class="muted" style="font-size:14px; line-height:1.5;"></div>
           </div>
         </div>
-      </div>
-
-      <div class="dhikr-bar" aria-label="Поминание Аллаха">
-        <div class="dhikr-content">
-          <div class="dhikr-ar" data-dhikr-ar>سُبْحَانَ اللَّهِ</div>
-          <div class="dhikr-ru" data-dhikr-ru>Пречист Аллах</div>
-        </div>
-        <button type="button" class="dhikr-next-btn" data-dhikr-next title="Следующее поминание" aria-label="Следующее поминание">↻</button>
       </div>
 
       <div id="shopAlert" class="alert hidden"></div>
@@ -531,6 +531,14 @@
 
     <!-- ЭКРАН ВХОДА -->
     <div id="loginScreen" class="card">
+      <div class="dhikr-bar" aria-label="Поминание Аллаха">
+        <div class="dhikr-content">
+          <div class="dhikr-ar" data-dhikr-ar>سُبْحَانَ اللَّهِ</div>
+          <div class="dhikr-ru" data-dhikr-ru>Пречист Аллах</div>
+        </div>
+        <button type="button" class="dhikr-next-btn" data-dhikr-next title="Следующее поминание" aria-label="Следующее поминание">↻</button>
+      </div>
+
       <div class="between">
         <div>
           <h1>Склад</h1>
@@ -559,6 +567,14 @@
 
     <!-- РАБОЧИЙ ЭКРАН -->
     <div id="appScreen" class="hidden">
+      <div class="dhikr-bar" aria-label="Поминание Аллаха">
+        <div class="dhikr-content">
+          <div class="dhikr-ar" data-dhikr-ar>سُبْحَانَ اللَّهِ</div>
+          <div class="dhikr-ru" data-dhikr-ru>Пречист Аллах</div>
+        </div>
+        <button type="button" class="dhikr-next-btn" data-dhikr-next title="Следующее поминание" aria-label="Следующее поминание">↻</button>
+      </div>
+
       <div class="card">
         <div class="between">
           <div>
@@ -569,14 +585,6 @@
         </div>
       </div>
 
-      <div class="dhikr-bar" aria-label="Поминание Аллаха">
-        <div class="dhikr-content">
-          <div class="dhikr-ar" data-dhikr-ar>سُبْحَانَ اللَّهِ</div>
-          <div class="dhikr-ru" data-dhikr-ru>Пречист Аллах</div>
-        </div>
-        <button type="button" class="dhikr-next-btn" data-dhikr-next title="Следующее поминание" aria-label="Следующее поминание">↻</button>
-      </div>
-
       <div id="appAlert" class="alert hidden"></div>
 
       <div class="tabs" id="tabsBar">
@@ -584,11 +592,9 @@
         <button class="tab" data-tab="packaging">Тара и упаковка</button>
         <button class="tab" data-tab="clinic">Клиника</button>
         <button class="tab" data-tab="clients">Клиенты</button>
-        <button class="tab" data-tab="storefront">Форма заказа</button>
         <button class="tab" data-tab="income">Приход</button>
         <button class="tab" data-tab="batch">Замес</button>
         <button class="tab" data-tab="shipment">Отгрузка</button>
-        <button class="tab" data-tab="builder">Каталог и рецепты</button>
         <button class="tab" data-tab="history">История</button>
         <button class="tab" data-tab="settings">Настройки</button>
       </div>
@@ -891,41 +897,6 @@
         <div id="clientsListWrap" class="table-wrap muted" style="margin-top:12px;">Загрузка клиентов...</div>
       </div>
 
-      <!-- НАСТРОЙКИ ФОРМЫ ЗАКАЗА -->
-      <div id="tab-storefront" class="card hidden">
-        <div class="between">
-          <div>
-            <h2>Настройка формы заказа</h2>
-            <div class="muted">Заголовок, WhatsApp, цены, описания и какие позиции показывать при оформлении заказа.</div>
-          </div>
-          <a href="?shop=1" target="_blank" rel="noopener" class="btn-link sm">Открыть форму для заказов</a>
-        </div>
-
-        <form id="shopSettingsForm" class="subcard">
-          <h3>Общее описание и WhatsApp</h3>
-          <div class="grid-2">
-            <div>
-              <label for="shopTitleInput">Название раздела заказов</label>
-              <input id="shopTitleInput" type="text" placeholder="Например: Склад — оформление заказа" />
-            </div>
-            <div>
-              <label for="shopWaInput">Номер WhatsApp для отправки заказа</label>
-              <input id="shopWaInput" type="text" placeholder="Например: 201001234567" />
-            </div>
-          </div>
-
-          <label for="shopDescInput">Подсказка на экране заказа</label>
-          <textarea id="shopDescInput" placeholder="Подсказка для сотрудников..."></textarea>
-
-          <button type="submit" style="margin-top:12px;">Сохранить настройки</button>
-        </form>
-
-        <div class="subcard" style="margin-top:16px;">
-          <h3>Позиции в форме заказа</h3>
-          <div id="shopAdminProductsWrap" class="muted">Загрузка позиций...</div>
-        </div>
-      </div>
-
       <!-- ПРИХОД НА СКЛАД -->
       <div id="tab-income" class="card hidden">
         <h2>Приход на склад</h2>
@@ -1008,15 +979,91 @@
         </form>
       </div>
 
-      <!-- КАТАЛОГ И РЕЦЕПТЫ -->
-      <div id="tab-builder" class="card hidden">
-        <h2>Каталог и рецепты</h2>
-        <div class="muted">Создавайте подкатегории, добавляйте новые позиции и настраивайте рецепты.</div>
+      <!-- ИСТОРИЯ -->
+      <div id="tab-history" class="card hidden">
+        <h2>История движений</h2>
+        <div class="muted">Приходы, замесы, отгрузки, сборки заказов и операции по таре и клинике.</div>
+        <div id="historyWrap" class="table-wrap muted" style="margin-top:10px;">Нет данных</div>
+      </div>
 
-        <div class="grid-2">
+      <!-- НАСТРОЙКИ -->
+      <div id="tab-settings" class="card hidden">
+        <h2>Настройки</h2>
+        <div class="muted">Форма заказа, рецепты, справочники позиций и управление аккаунтом в одном месте.</div>
+
+        <!-- 1. ФОРМА ЗАКАЗА -->
+        <div class="subcard" style="margin-top:14px;">
+          <div class="between">
+            <h3 style="margin:0;">1. Настройка формы заказа</h3>
+            <a href="?shop=1" target="_blank" rel="noopener" class="btn-link sm">Открыть форму для заказов</a>
+          </div>
+
+          <form id="shopSettingsForm" style="margin-top:10px;">
+            <div class="grid-2">
+              <div>
+                <label for="shopTitleInput">Название раздела заказов</label>
+                <input id="shopTitleInput" type="text" placeholder="Например: Склад — оформление заказа" />
+              </div>
+              <div>
+                <label for="shopWaInput">Номер WhatsApp для отправки заказа</label>
+                <input id="shopWaInput" type="text" placeholder="Например: 201001234567" />
+              </div>
+            </div>
+
+            <label for="shopDescInput">Подсказка на экране заказа</label>
+            <textarea id="shopDescInput" placeholder="Подсказка для сотрудников..."></textarea>
+
+            <button type="submit" style="margin-top:12px;">Сохранить настройки формы</button>
+          </form>
+
+          <div style="margin-top:14px; border-top:1px solid var(--border); padding-top:12px;">
+            <h3 style="margin:0 0 8px;">Позиции в форме заказа</h3>
+            <div id="shopAdminProductsWrap" class="muted">Загрузка позиций...</div>
+          </div>
+        </div>
+
+        <!-- 2. РЕЦЕПТЫ И ГРАММОВКИ -->
+        <div class="subcard" style="margin-top:16px;">
+          <h3>2. Рецепты и граммовка</h3>
+          <form id="newRecipeForm">
+            <label for="recName">Название рецепта</label>
+            <input id="recName" type="text" placeholder="Например: Замес Advance" required />
+            <button type="submit" class="sm" style="margin-top:10px;">Создать рецепт</button>
+          </form>
+
+          <form id="addRecipeItemForm" style="margin-top:12px; border-top:1px solid var(--border); padding-top:10px;">
+            <label for="riRecipe">Рецепт</label>
+            <select id="riRecipe" required></select>
+
+            <label for="riIngredient">Сырьё или травы</label>
+            <select id="riIngredient" required></select>
+
+            <div class="row">
+              <div style="flex:1;">
+                <label for="riAmount">Кол-во на 1 замес</label>
+                <input id="riAmount" type="number" step="0.01" min="0.01" required />
+              </div>
+              <div style="flex:1;">
+                <label for="riUnit">Ед. изм.</label>
+                <select id="riUnit">
+                  <option value="gr">gr</option>
+                  <option value="ml">ml</option>
+                  <option value="шт">шт</option>
+                </select>
+              </div>
+            </div>
+
+            <button type="submit" style="margin-top:12px; width:100%;">Сохранить граммовку</button>
+          </form>
+
+          <div id="recipesListWrap" style="margin-top:10px;"></div>
+        </div>
+
+        <!-- 3. ПОДКАТЕГОРИИ, ПОЗИЦИИ И СЫРЬЁ -->
+        <div class="grid-2" style="margin-top:16px;">
           <div class="subcard">
             <div class="between">
-              <h3 style="margin:0;">1. Новая подкатегория</h3>
+              <h3 style="margin:0;">3. Подкатегории</h3>
               <button type="button" id="toggleCatEditBtn" class="sm ghost-edit">Редактировать</button>
             </div>
             <form id="newSubcatForm">
@@ -1032,7 +1079,7 @@
           </div>
 
           <div class="subcard">
-            <h3>2. Новая позиция</h3>
+            <h3>4. Новая позиция</h3>
             <form id="newCatalogForm">
               <label for="catName">Название позиции</label>
               <input id="catName" type="text" placeholder="Например: Флакон 50 мл" required />
@@ -1064,89 +1111,43 @@
           </div>
         </div>
 
-        <div class="grid-2">
-          <div class="subcard">
-            <h3>3. Новое сырьё / травы</h3>
-            <form id="newRawForm">
-              <label for="rawName">Название</label>
-              <input id="rawName" type="text" placeholder="Например: Ромашка или Мята" required />
+        <div class="subcard" style="margin-top:16px;">
+          <h3>5. Новое сырьё / травы</h3>
+          <form id="newRawForm">
+            <label for="rawName">Название</label>
+            <input id="rawName" type="text" placeholder="Например: Ромашка или Мята" required />
 
-              <div class="row">
-                <div style="flex:1;">
-                  <label for="rawQty">Начальный остаток</label>
-                  <input id="rawQty" type="number" step="0.01" min="0" value="0" required />
-                </div>
-                <div style="flex:1;">
-                  <label for="rawUnit">Ед. изм.</label>
-                  <select id="rawUnit">
-                    <option value="gr">gr</option>
-                    <option value="ml">ml</option>
-                    <option value="шт">шт</option>
-                  </select>
-                </div>
+            <div class="row">
+              <div style="flex:1;">
+                <label for="rawQty">Начальный остаток</label>
+                <input id="rawQty" type="number" step="0.01" min="0" value="0" required />
               </div>
-
-              <label for="rawMin">Мин. порог</label>
-              <input id="rawMin" type="number" step="0.01" min="0" value="0" />
-
-              <button type="submit" style="margin-top:12px; width:100%;">Добавить сырьё</button>
-            </form>
-          </div>
-
-          <div class="subcard">
-            <h3>4. Новый рецепт и граммовка</h3>
-            <form id="newRecipeForm">
-              <label for="recName">Название рецепта</label>
-              <input id="recName" type="text" placeholder="Например: Замес Advance" required />
-              <button type="submit" class="sm" style="margin-top:10px;">Создать рецепт</button>
-            </form>
-
-            <form id="addRecipeItemForm" style="margin-top:12px; border-top:1px solid var(--border); padding-top:10px;">
-              <label for="riRecipe">Рецепт</label>
-              <select id="riRecipe" required></select>
-
-              <label for="riIngredient">Сырьё или травы</label>
-              <select id="riIngredient" required></select>
-
-              <div class="row">
-                <div style="flex:1;">
-                  <label for="riAmount">Кол-во на 1 замес</label>
-                  <input id="riAmount" type="number" step="0.01" min="0.01" required />
-                </div>
-                <div style="flex:1;">
-                  <label for="riUnit">Ед. изм.</label>
-                  <select id="riUnit">
-                    <option value="gr">gr</option>
-                    <option value="ml">ml</option>
-                    <option value="шт">шт</option>
-                  </select>
-                </div>
+              <div style="flex:1;">
+                <label for="rawUnit">Ед. изм.</label>
+                <select id="rawUnit">
+                  <option value="gr">gr</option>
+                  <option value="ml">ml</option>
+                  <option value="шт">шт</option>
+                </select>
               </div>
+            </div>
 
-              <button type="submit" style="margin-top:12px; width:100%;">Сохранить граммовку</button>
-            </form>
+            <label for="rawMin">Мин. порог</label>
+            <input id="rawMin" type="number" step="0.01" min="0" value="0" />
 
-            <div id="recipesListWrap" style="margin-top:10px;"></div>
-          </div>
+            <button type="submit" style="margin-top:12px; width:100%;">Добавить сырьё</button>
+          </form>
         </div>
-      </div>
 
-      <!-- ИСТОРИЯ -->
-      <div id="tab-history" class="card hidden">
-        <h2>История движений</h2>
-        <div class="muted">Приходы, замесы, отгрузки, сборки заказов и операции по таре и клинике.</div>
-        <div id="historyWrap" class="table-wrap muted" style="margin-top:10px;">Нет данных</div>
-      </div>
-
-      <!-- НАСТРОЙКИ -->
-      <div id="tab-settings" class="card hidden">
-        <h2>Настройки и аккаунт</h2>
-        <div class="subcard">
-          <h3>Текущий профиль</h3>
+        <!-- 6. ПРОФИЛЬ И ВЫХОД В САМОМ НИЗУ -->
+        <div class="subcard" style="margin-top:20px;">
+          <h3>Аккаунт и сеанс</h3>
           <div class="muted" id="settingsUserSummary" style="margin-bottom:12px;"></div>
           <div class="row">
             <button id="refreshBtn" type="button">Обновить данные</button>
-            <button id="logoutBtn" type="button" class="danger">Выйти из аккаунта</button>
+          </div>
+          <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border);">
+            <button id="logoutBtn" type="button" class="danger" style="width:100%;">Выйти из аккаунта</button>
           </div>
         </div>
       </div>
@@ -1156,7 +1157,7 @@
   <script>
     const SUPABASE_URL = "https://gttzbijgmanuciqrlzjz.supabase.co";
     const SUPABASE_KEY = "sb_publishable_LJn5Cof_IIIZJAHHR_NHrQ_zkn_UZr3";
-    const SESSION_KEY = "sklad_zamesy_session_v20";
+    const SESSION_KEY = "sklad_zamesy_session_v21";
     const LOCAL_ORDERS_KEY = "sklad_zamesy_local_orders_v1";
     const LOCAL_MY_SHOP_ORDERS_KEY = "sklad_zamesy_my_shop_orders_v1";
     const LOCAL_CATS_KEY = "sklad_zamesy_local_cats_v1";
@@ -2209,9 +2210,9 @@
     function applyRoleTabs() {
       const group = getRoleGroup();
       const allowedByGroup = {
-        owner: ["stock", "packaging", "clinic", "clients", "storefront", "income", "batch", "shipment", "builder", "history", "settings"],
+        owner: ["stock", "packaging", "clinic", "clients", "income", "batch", "shipment", "history", "settings"],
         storekeeper: ["stock", "income", "shipment", "history", "settings"],
-        worker: ["batch", "stock", "builder", "history", "settings"],
+        worker: ["batch", "stock", "history", "settings"],
         clinic: ["clinic", "settings"],
         packaging: ["packaging", "history", "settings"]
       };
@@ -2240,7 +2241,7 @@
       document.querySelectorAll(".tab").forEach((t) => {
         t.classList.toggle("active", t.dataset.tab === target);
       });
-      ["stock", "packaging", "clinic", "clients", "storefront", "income", "batch", "shipment", "builder", "history", "settings"].forEach((name) => {
+      ["stock", "packaging", "clinic", "clients", "income", "batch", "shipment", "history", "settings"].forEach((name) => {
         $("tab-" + name).classList.toggle("hidden", name !== target);
       });
     }
