@@ -408,7 +408,7 @@
       margin: 0 auto;
       background: var(--p-433);
       color: var(--p-179);
-      border: 1px solid var(--p-368);
+      border: 1px solid var(--p-431);
       border-radius: 14px;
       padding: 12px 16px;
       display: flex;
@@ -449,7 +449,9 @@
 
       <div class="card">
         <h2>Позиции к заказу</h2>
-        <div class="muted" style="margin-bottom:6px;">Выберите нужное количество и нажмите «В корзину».</div>
+        <div class="muted" style="margin-bottom:8px;">Выберите категорию заказа — позиции из других категорий сюда не подмешиваются.</div>
+        <label style="margin-top:4px;">Категория заказа</label>
+        <div id="shopCategoryPills" class="cat-pills"></div>
         <div id="shopCatalogWrap" class="shop-grid">Загрузка позиций...</div>
       </div>
 
@@ -1181,7 +1183,7 @@
 
     const DEFAULT_SHOP_CFG = {
       title: "Склад — оформление заказа",
-      description: "Выберите позиции, укажите количество штук, добавьте в корзину и оформите заказ.",
+      description: "Выберите категорию, укажите количество штук, добавьте в корзину и оформите заказ.",
       whatsapp: ""
     };
 
@@ -1213,6 +1215,7 @@
     let selectedCategoryId = "ALL";
     let selectedSubcategoryId = "ALL";
     let selectedPackSubcatId = "ALL";
+    let selectedShopCategoryId = "cat-sklad";
     let hasClinicColumn = true;
 
     let isEditingCats = false;
@@ -1437,8 +1440,19 @@
       };
     }
 
+    function resolveItemCategoryId(item) {
+      if (!item) return "cat-sklad";
+      if (item.category_id) return String(item.category_id);
+      const sec = String(item.section || "").trim().toLowerCase();
+      if (sec === "тара и упаковка" || sec === "тара" || sec === "упаковка") return "cat-tara";
+      if (sec === "расходники") return "cat-rashod";
+      if (sec === "травы" || sec === "сырьё" || sec === "сырье" || sec === "ингредиенты") return "cat-travy";
+      const foundByName = categoriesCache.find((c) => !c.parent_id && String(c.name || "").trim().toLowerCase() === sec);
+      return foundByName ? String(foundByName.id) : "cat-sklad";
+    }
+
     function isNonOrderableCategory(item) {
-      const catId = String((item && item.category_id) || "");
+      const catId = resolveItemCategoryId(item);
       if (catId === "cat-tara" || catId === "cat-travy") return true;
       const catName = String(getCategoryName(catId) || "").trim().toLowerCase();
       return ["тара и упаковка", "тара", "упаковка", "травы", "сырьё", "сырье", "ингредиенты", "ингредиент"].includes(catName);
@@ -1459,7 +1473,7 @@
         const cQty = ov.clinic_stock !== undefined ? Number(ov.clinic_stock) : Number(it.clinic_stock ?? 0);
         const min = ov.min_threshold !== undefined ? Number(ov.min_threshold) : Number(it.min_threshold ?? 0);
         const localMeta = metaMap[String(it.id)] || {};
-        const catId = ov.category_id || it.category_id || localMeta.category_id || "cat-sklad";
+        const catId = ov.category_id || it.category_id || localMeta.category_id || resolveItemCategoryId(it);
         const subcatId = ov.subcategory_id !== undefined ? ov.subcategory_id : (it.subcategory_id || localMeta.subcategory_id || "");
 
         if (!map.has(key)) {
@@ -1590,19 +1604,58 @@
       return digits ? `https://wa.me/${digits}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
     }
 
+    function getOrderableCategories() {
+      return categoriesCache.filter((c) => !c.parent_id && String(c.id) !== "cat-tara" && String(c.id) !== "cat-travy");
+    }
+
+    function renderShopCategoryPills() {
+      const wrap = $("shopCategoryPills");
+      if (!wrap) return;
+      const cats = getOrderableCategories();
+      if (!cats.length) {
+        wrap.innerHTML = "";
+        return;
+      }
+      if (!cats.some((c) => String(c.id) === String(selectedShopCategoryId))) {
+        selectedShopCategoryId = String(cats[0].id);
+      }
+
+      wrap.innerHTML = cats.map((c) =>
+        `<button type="button" class="pill-btn ${String(selectedShopCategoryId) === String(c.id) ? "active" : ""}" data-shop-cat="${escapeHtml(c.id)}">${escapeHtml(c.name)}</button>`
+      ).join("");
+
+      wrap.querySelectorAll("[data-shop-cat]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const nextCat = String(btn.dataset.shopCat);
+          if (nextCat !== selectedShopCategoryId) {
+            selectedShopCategoryId = nextCat;
+            if (cartItems.length) {
+              cartItems = [];
+              saveJson(LOCAL_CART_KEY, []);
+              showAlert("shopAlert", "info", `Категория переключена на «${getCategoryName(nextCat)}». Корзина очищена, чтобы позиции из разных категорий не смешивались.`);
+            }
+            renderShopfront();
+          }
+        });
+      });
+    }
+
     function renderShopfront() {
       const cfg = Object.assign({}, DEFAULT_SHOP_CFG, shopConfig);
       $("shopProgramTitle").textContent = cfg.title || DEFAULT_SHOP_CFG.title;
       $("shopProgramDesc").textContent = cfg.description || DEFAULT_SHOP_CFG.description;
 
+      renderShopCategoryPills();
+
       const items = getUniqueCatalogItems().filter((it) => {
         if (isNonOrderableCategory(it)) return false;
-        return getShopProductMeta(it.id).visible;
+        if (!getShopProductMeta(it.id).visible) return false;
+        return String(it.category_id || "cat-sklad") === String(selectedShopCategoryId);
       });
 
       const catWrap = $("shopCatalogWrap");
       if (!items.length) {
-        catWrap.innerHTML = '<div class="muted">Позиции для заказа пока не добавлены.</div>';
+        catWrap.innerHTML = `<div class="muted">В категории «${escapeHtml(getCategoryName(selectedShopCategoryId))}» пока нет позиций для заказа.</div>`;
       } else {
         catWrap.innerHTML = items.map((it) => {
           const meta = getShopProductMeta(it.id);
@@ -1714,7 +1767,13 @@
     function addToCart(itemId, addQty = 1) {
       const qtyToAdd = Math.max(1, Math.floor(Number(addQty) || 1));
       const item = getUniqueCatalogItems().find((c) => String(c.id) === String(itemId));
-      if (!item) return;
+      if (!item || isNonOrderableCategory(item)) return;
+      const itemCatId = String(item.category_id || "cat-sklad");
+      if (itemCatId !== String(selectedShopCategoryId)) {
+        showAlert("shopAlert", "err", "Эта позиция относится к другой категории и не может быть смешана с текущим заказом.");
+        return;
+      }
+
       const meta = getShopProductMeta(item.id);
       const found = cartItems.find((x) => String(x.id) === String(item.id));
       if (found) {
@@ -1723,6 +1782,7 @@
         cartItems.push({
           id: item.id,
           name: item.product_name,
+          category_id: itemCatId,
           price: meta.price > 0 ? meta.price : 0,
           qty: qtyToAdd
         });
@@ -1821,7 +1881,7 @@
       wrap.innerHTML = myShopOrdersCache.map((o) => {
         const st = o.status || "new";
         const label = o.summary || `${o.product_name || "Позиция"} — ${formatCount(o.quantity)} шт`;
-        const metaLine = [o.client_name, o.source].filter(Boolean).join(" • ");
+        const metaLine = [o.category_name, o.client_name, o.source].filter(Boolean).join(" • ");
         return `<div class="order-card">
           <div class="between">
             <div>
@@ -1872,6 +1932,7 @@
     }
 
     function composeShopOrderText() {
+      const catName = getCategoryName(selectedShopCategoryId);
       const name = $("shopClientName").value.trim() || "Не указано";
       const source = $("shopOrderSource").value;
       const phone = $("shopClientPhone").value.trim();
@@ -1884,6 +1945,7 @@
 
       return [
         "Заказ:",
+        `Категория: ${catName}`,
         `Клиент: ${name}`,
         `Источник: ${source}`,
         phone ? `Телефон/WhatsApp: ${phone}` : "",
@@ -1916,6 +1978,8 @@
       const submitBtn = $("submitShopOrderBtn");
       submitBtn.disabled = true;
 
+      const orderCatId = String(selectedShopCategoryId || "cat-sklad");
+      const orderCatName = getCategoryName(orderCatId);
       const clientName = $("shopClientName").value.trim();
       const orderSource = $("shopOrderSource").value;
       const clientPhone = $("shopClientPhone").value.trim();
@@ -1928,6 +1992,7 @@
       const totalAmount = cartItems.reduce((s, c) => s + Number(c.price || 0) * Number(c.qty || 1), 0);
       const summary = cartItems.map((c) => `${c.name} (${formatCount(c.qty)} шт)`).join(", ");
       const fullNote = [
+        `Категория: ${orderCatName}`,
         `Клиент: ${clientName}`,
         orderSource ? `Источник: ${orderSource}` : "",
         clientPhone ? `Тел: ${clientPhone}` : "",
@@ -1941,9 +2006,11 @@
       const newOrder = {
         id: "shop-" + Date.now(),
         catalog_item_id: cartItems[0].id,
+        category_id: orderCatId,
+        category_name: orderCatName,
         product_name: cartItems[0].name,
         quantity: totalQty,
-        items: cartItems.map((c) => ({ catalog_item_id: c.id, product_name: c.name, quantity: c.qty })),
+        items: cartItems.map((c) => ({ catalog_item_id: c.id, product_name: c.name, quantity: c.qty, category_id: orderCatId })),
         summary,
         status: "new",
         note: fullNote,
@@ -1953,6 +2020,7 @@
 
       saveMyShopOrderRecord({
         id: newOrder.id,
+        category_name: orderCatName,
         summary,
         product_name: cartItems[0].name,
         quantity: totalQty,
@@ -1968,9 +2036,9 @@
         phone: clientPhone,
         email: clientEmail,
         address: clientAddress,
-        orderSummary: summary,
+        orderSummary: `[${orderCatName}] ${summary}`,
         orderAmount: totalAmount,
-        note: [orderSource, clientNote].filter(Boolean).join(" • ")
+        note: [orderCatName, orderSource, clientNote].filter(Boolean).join(" • ")
       });
 
       try {
@@ -2001,7 +2069,7 @@
       $("shopOrderForm").reset();
       submitBtn.disabled = false;
       renderShopfront();
-      showAlert("shopAlert", "ok", `Заказ (${summary}) оформлен и передан на склад.`);
+      showAlert("shopAlert", "ok", `Заказ (${summary}) оформлен в категории «${orderCatName}» и передан на склад.`);
     });
 
     function renderShopAdmin() {
@@ -2022,7 +2090,7 @@
           <div class="between">
             <div>
               <b>${escapeHtml(it.product_name)}</b>
-              <div class="muted">Остаток на складе: ${formatCount(it.stock)} шт</div>
+              <div class="muted">${escapeHtml(getCategoryName(it.category_id))} • Остаток на складе: ${formatCount(it.stock)} шт</div>
             </div>
             <label class="row" style="margin:0; cursor:pointer;">
               <input type="checkbox" class="sf-visible" style="width:auto;" ${meta.visible ? "checked" : ""} />
@@ -2254,17 +2322,18 @@
       const group = getRoleGroup();
       const allowedByGroup = {
         owner: ["stock", "packaging", "clinic", "clients", "income", "batch", "shipment", "history", "settings"],
-        storekeeper: ["stock", "income", "shipment", "history", "settings"],
-        worker: ["batch", "stock", "history", "settings"],
-        clinic: ["clinic", "settings"],
-        packaging: ["packaging", "history", "settings"]
+        storekeeper: ["stock", "income", "shipment", "history"],
+        worker: ["batch", "stock", "history"],
+        clinic: ["clinic"],
+        packaging: ["packaging", "history"]
       };
       const allowed = allowedByGroup[group] || allowedByGroup.owner;
 
-      const isStorekeeperOnly = group === "storekeeper";
-      $("rawStockSection").classList.toggle("hidden", isStorekeeperOnly);
-      $("incomeTargetWrap").classList.toggle("hidden", isStorekeeperOnly);
-      if (isStorekeeperOnly) {
+      const isStorekeeper = group === "storekeeper";
+      const isWorker = group === "worker";
+      $("rawStockSection").classList.toggle("hidden", isStorekeeper || isWorker);
+      $("incomeTargetWrap").classList.toggle("hidden", isStorekeeper);
+      if (isStorekeeper) {
         $("incomeTargetType").value = "catalog";
       }
 
@@ -2557,7 +2626,7 @@
         $("qStockQty").value = "0";
         $("qStockMin").value = "0";
         $("quickAddStockBox").classList.add("hidden");
-        showAlert("appAlert", "ok", `Позиция «${product_name}» добавлена.`);
+        showAlert("appAlert", "ok", `Позиция «${product_name}» добавлена в категорию «${sectionName}».`);
         await loadAllData();
       } catch (err) {
         showAlert("appAlert", "err", "Ошибка добавления позиции: " + (err.message || err));
@@ -2817,13 +2886,20 @@
       $("clinicOpsBox").classList.toggle("hidden");
     });
 
+    function getClinicAllowedItems() {
+      return getUniqueCatalogItems().filter((it) => {
+        const catId = String(it.category_id || "cat-sklad");
+        return catId !== "cat-travy" && catId !== "cat-tara";
+      });
+    }
+
     function renderClinicTable() {
       const wrap = $("clinicTableWrap");
       if (!hasClinicColumn) {
         wrap.innerHTML = '<div class="alert info">Для хранения остатков клиники в базе нужна колонка clinic_stock в catalog_items.</div>';
         return;
       }
-      const items = getUniqueCatalogItems();
+      const items = getClinicAllowedItems();
       if (!items.length) {
         wrap.innerHTML = '<div class="muted">Позиций пока нет.</div>';
         return;
@@ -2994,7 +3070,7 @@
     $("addOrderDraftBtn").addEventListener("click", () => {
       const itemId = $("orderItemSelect").value;
       const qty = parsePositiveQty($("orderQtyInput").value);
-      const item = getUniqueCatalogItems().find((c) => String(c.id) === String(itemId));
+      const item = getClinicAllowedItems().find((c) => String(c.id) === String(itemId));
       if (!item || !qty) return;
 
       orderDraftItems.push({
@@ -3015,7 +3091,7 @@
         if (!lines.length) {
           const itemId = $("orderItemSelect").value;
           const qty = parsePositiveQty($("orderQtyInput").value);
-          const item = getUniqueCatalogItems().find((c) => String(c.id) === String(itemId));
+          const item = getClinicAllowedItems().find((c) => String(c.id) === String(itemId));
           if (!item || !qty) return;
           lines = [{ catalog_item_id: item.id, product_name: item.product_name, quantity: qty }];
         }
@@ -3093,6 +3169,7 @@
     function renderSelects() {
       populateIncomeSelect();
       const items = getUniqueCatalogItems();
+      const clinicItems = getClinicAllowedItems();
       const raws = getUniqueRawItems();
       const rootCats = categoriesCache.filter((c) => !c.parent_id);
 
@@ -3100,16 +3177,16 @@
         ? items.map((it) => `<option value="${escapeHtml(it.id)}">${escapeHtml(it.product_name)} — ${formatCount(it.stock)} шт</option>`).join("")
         : '<option value="">Нет позиций</option>';
 
-      const stockOptions = items.length
-        ? items.map((it) => `<option value="${escapeHtml(it.id)}">${escapeHtml(it.product_name)} — ${formatCount(it.stock)} шт</option>`).join("")
+      const clinicOrderOptions = clinicItems.length
+        ? clinicItems.map((it) => `<option value="${escapeHtml(it.id)}">${escapeHtml(it.product_name)} — ${formatCount(it.stock)} шт</option>`).join("")
         : '<option value="">Нет позиций</option>';
 
-      const clinicOptions = items.length
-        ? items.map((it) => `<option value="${escapeHtml(it.id)}">${escapeHtml(it.product_name)} — ${formatCount(it.clinic_stock)} шт</option>`).join("")
+      const clinicOptions = clinicItems.length
+        ? clinicItems.map((it) => `<option value="${escapeHtml(it.id)}">${escapeHtml(it.product_name)} — ${formatCount(it.clinic_stock)} шт</option>`).join("")
         : '<option value="">Нет позиций</option>';
 
       $("shipItem").innerHTML = shipOptions;
-      $("orderItemSelect").innerHTML = stockOptions;
+      $("orderItemSelect").innerHTML = clinicOrderOptions;
       $("clinicInItem").innerHTML = clinicOptions;
       $("clinicSetItem").innerHTML = clinicOptions;
       $("clinicOutItem").innerHTML = clinicOptions;
@@ -3399,7 +3476,7 @@
         $("catName").value = "";
         $("catStock").value = "0";
         $("catMin").value = "0";
-        showAlert("appAlert", "ok", `Позиция «${product_name}» добавлена.`);
+        showAlert("appAlert", "ok", `Позиция «${product_name}» добавлена в категорию «${sectionName}».`);
         await loadAllData();
       } catch (err) {
         showAlert("appAlert", "err", "Не удалось добавить позицию: " + (err.message || err));
