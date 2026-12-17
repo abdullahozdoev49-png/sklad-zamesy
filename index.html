@@ -262,6 +262,21 @@
       border-color: var(--p-433);
     }
 
+    .basmala-banner {
+      margin-top: 14px;
+      padding: 10px 14px;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--p-368);
+      border-radius: 12px;
+      text-align: center;
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--p-433);
+      direction: rtl;
+      line-height: 1.5;
+    }
+
     .status-pill {
       display: inline-flex;
       align-items: center;
@@ -1106,7 +1121,9 @@
           <label for="batchNote">Комментарий к замесу</label>
           <input id="batchNote" type="text" placeholder="Смена, партия или примечание" />
 
-          <button id="runBatchBtn" type="submit" style="margin-top:14px; width:100%;">Провести замес</button>
+          <div class="basmala-banner" aria-label="Бисмиллях">بسم الله الرحمن الرحيم</div>
+
+          <button id="runBatchBtn" type="submit" style="margin-top:12px; width:100%;">Провести замес</button>
         </form>
 
         <div id="lastBatchChainBox" class="subcard hidden">
@@ -1513,7 +1530,6 @@
       });
     }
 
-    /* ПОСТАВЩИКИ ДЛЯ УПАКОВКИ, СЫРЬЯ И РАСХОДНИКОВ */
     function getItemSuppliers(itemKey) {
       const list = suppliersMap[String(itemKey)];
       return Array.isArray(list) ? list : [];
@@ -1985,7 +2001,6 @@
       return foundByName ? String(foundByName.id) : "cat-sklad";
     }
 
-    /* В ФОРМЕ ЗАКАЗА ТОЛЬКО ГОТОВАЯ ПРОДУКЦИЯ (БЕЗ УПАКОВКИ, СЫРЬЯ И РАСХОДНИКОВ) */
     function isNonOrderableCategory(item) {
       const catId = resolveItemCategoryId(item);
       if (["cat-tara", "cat-travy", "cat-rashod"].includes(catId)) return true;
@@ -3270,7 +3285,9 @@
         isRaw: true
       }));
 
-      return [...catRows, ...rawRows].sort((a, b) => a.name.localeCompare(b.name, "ru"));
+      return [...catRows, ...rawRows]
+        .filter((r) => String(r.name || "").trim().toLowerCase() !== "травы")
+        .sort((a, b) => a.name.localeCompare(b.name, "ru"));
     }
 
     function renderStock() {
@@ -3327,7 +3344,6 @@
       bindQuickQtyEvents(wrap);
     }
 
-    /* УПАКОВКА */
     $("quickAddPackBtn").addEventListener("click", () => {
       $("quickAddPackBox").classList.toggle("hidden");
     });
@@ -3491,7 +3507,6 @@
       }
     });
 
-    /* СЫРЬЁ */
     $("quickAddRawBtn").addEventListener("click", () => {
       $("quickAddRawBox").classList.toggle("hidden");
     });
@@ -3559,7 +3574,7 @@
         }
       });
 
-      let raws = getUniqueRawItems();
+      let raws = getUniqueRawItems().filter((r) => String(r.name || "").trim().toLowerCase() !== "травы");
       if (selectedRawSubcatId !== "ALL") {
         raws = raws.filter((r) => String(r.subcategory_id || "") === String(selectedRawSubcatId));
       }
@@ -3655,7 +3670,6 @@
       if (wrap) wrap.innerHTML = "";
     }
 
-    /* КЛИНИКА */
     $("toggleClinicOpsBtn").addEventListener("click", () => {
       $("clinicOpsBox").classList.toggle("hidden");
     });
