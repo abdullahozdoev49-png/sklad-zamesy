@@ -467,18 +467,33 @@
     }
     .lp-sheet {
       width: 100%;
-      max-width: 460px;
+      max-width: 480px;
       background: #FFFFFF;
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 18px;
       box-shadow: 0 18px 40px rgba(17, 24, 28, 0.28);
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+    .supplier-pill {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-top: 8px;
+      font-size: 13px;
     }
   </style>
 </head>
 <body>
   <div class="container">
-    <!-- ПРИЁМ И ОФОРМЛЕНИЕ ЗАКАЗОВ -->
+    <!-- ФОРМА ЗАКАЗА ТОЛЬКО ДЛЯ ГОТОВОЙ ПРОДУКЦИИ -->
     <div id="shopScreen" class="hidden">
       <div class="dhikr-bar" aria-label="Поминание Аллаха">
         <div class="dhikr-content">
@@ -500,9 +515,9 @@
       <div id="shopAlert" class="alert hidden"></div>
 
       <div class="card">
-        <h2>Позиции к заказу</h2>
-        <div class="muted" style="margin-bottom:8px;">Выберите категорию заказа — позиции из других категорий сюда не подмешиваются.</div>
-        <label style="margin-top:4px;">Категория заказа</label>
+        <h2>Готовая продукция к заказу</h2>
+        <div class="muted" style="margin-bottom:8px;">Здесь только готовая продукция для заказа. Упаковка, сырьё и расходники вынесены в отдельный режим закупок.</div>
+        <label style="margin-top:4px;">Категория готовой продукции</label>
         <div id="shopCategoryPills" class="cat-pills"></div>
         <div id="shopCatalogWrap" class="shop-grid">Загрузка позиций...</div>
       </div>
@@ -638,7 +653,7 @@
             <h2 id="welcomeTitle" style="margin:0 0 4px;">Склад</h2>
             <div id="userRoleInfo" class="muted"></div>
           </div>
-          <a id="openShopLinkBtn" href="?shop=1" target="_blank" rel="noopener" class="btn-link ghost-edit sm">Форма для заказов</a>
+          <a id="openShopLinkBtn" href="?shop=1" target="_blank" rel="noopener" class="btn-link ghost-edit sm">Форма заказа (готовая продукция)</a>
         </div>
       </div>
 
@@ -646,6 +661,7 @@
 
       <div class="tabs" id="tabsBar">
         <button class="tab active" data-tab="stock">Наличие и категории</button>
+        <button class="tab" data-tab="procurement">Закупки и поставщики</button>
         <button class="tab" data-tab="packaging">Упаковка</button>
         <button class="tab" data-tab="raw">Сырьё</button>
         <button class="tab" data-tab="clinic">Клиника</button>
@@ -711,6 +727,50 @@
 
         <div id="stockOrdersBlock" class="hidden"><div id="stockOrdersWrap"></div></div>
         <div id="rawStockSection" class="hidden"><div id="rawStockWrap"></div></div>
+      </div>
+
+      <!-- ОТДЕЛЬНЫЙ РЕЖИМ ЗАКУПОК: УПАКОВКА, СЫРЬЁ И РАСХОДНИКИ ПО ПОРОГАМ -->
+      <div id="tab-procurement" class="card hidden">
+        <div class="between">
+          <div>
+            <h2>Режим закупок по порогам (WhatsApp)</h2>
+            <div class="muted">Упаковка, сырьё и расходники — отдельно от формы заказов. Укажите одного или нескольких поставщиков для позиции и отправляйте заказ в WhatsApp при достижении порога.</div>
+          </div>
+        </div>
+
+        <div class="cat-pills" id="procGroupPills" style="margin-top:12px;">
+          <button type="button" class="pill-btn active" data-proc-group="ALL">Все закупочные</button>
+          <button type="button" class="pill-btn" data-proc-group="cat-tara">Упаковка</button>
+          <button type="button" class="pill-btn" data-proc-group="cat-travy">Сырьё</button>
+          <button type="button" class="pill-btn" data-proc-group="cat-rashod">Расходники</button>
+        </div>
+
+        <div class="subcard">
+          <h3>Добавить поставщика к позиции</h3>
+          <form id="addSupplierForm">
+            <div class="grid-2">
+              <div>
+                <label for="supTargetSelect">Позиция (упаковка / сырьё / расходники)</label>
+                <select id="supTargetSelect" required></select>
+              </div>
+              <div>
+                <label for="supNameInput">Имя или название поставщика</label>
+                <input id="supNameInput" type="text" placeholder="Например: Поставщик упаковки №1" required />
+              </div>
+              <div>
+                <label for="supPhoneInput">Номер WhatsApp поставщика</label>
+                <input id="supPhoneInput" type="tel" placeholder="Например: 201001234567" required />
+              </div>
+              <div>
+                <label for="supOrderQtyInput">Обычный объём заказа (необязательно)</label>
+                <input id="supOrderQtyInput" type="number" step="0.01" min="0" placeholder="Например: 100" />
+              </div>
+            </div>
+            <button type="submit" class="sm" style="margin-top:12px;">Сохранить поставщика</button>
+          </form>
+        </div>
+
+        <div id="procurementListWrap" style="margin-top:14px;"></div>
       </div>
 
       <!-- 2. УПАКОВКА -->
@@ -1062,7 +1122,7 @@
         <div id="historyWrap" class="table-wrap muted" style="margin-top:10px;">Нет данных</div>
       </div>
 
-      <!-- 8. НАСТРОЙКИ (УПОРЯДОЧЕННЫЕ ПО РАЗДЕЛАМ) -->
+      <!-- 8. НАСТРОЙКИ -->
       <div id="tab-settings" class="card hidden">
         <h2>Настройки</h2>
         <div class="muted">Выберите нужный блок настроек — всё разложено по полочкам без лишней каши.</div>
@@ -1070,7 +1130,7 @@
         <div class="tabs" id="settingsSubTabs" style="margin-top:12px;">
           <button type="button" class="tab active" data-set-tab="set-catalog">Категории и позиции</button>
           <button type="button" class="tab" data-set-tab="set-recipes">Рецепты</button>
-          <button type="button" class="tab" data-set-tab="set-shop">Форма заказов</button>
+          <button type="button" class="tab" data-set-tab="set-shop">Форма заказа (продукция)</button>
           <button type="button" class="tab" data-set-tab="set-account">Аккаунт</button>
         </div>
 
@@ -1095,7 +1155,7 @@
             </div>
 
             <div class="subcard">
-              <h3>Новая позиция (продукция / упаковка / расходники)</h3>
+              <h3>Новая позиция (готовая продукция / упаковка / расходники)</h3>
               <form id="newCatalogForm">
                 <label for="catName">Название позиции</label>
                 <input id="catName" type="text" placeholder="Например: Чай успокаивающий или Коробка" required />
@@ -1204,18 +1264,18 @@
           </div>
         </div>
 
-        <!-- БЛОК В: ФОРМА ЗАКАЗОВ -->
+        <!-- БЛОК В: ФОРМА ЗАКАЗОВ (ТОЛЬКО ГОТОВАЯ ПРОДУКЦИЯ) -->
         <div id="set-shop" class="settings-panel hidden">
           <div class="subcard">
             <div class="between">
-              <h3 style="margin:0;">Параметры формы заказа</h3>
-              <a href="?shop=1" target="_blank" rel="noopener" class="btn-link sm">Открыть форму для заказов</a>
+              <h3 style="margin:0;">Параметры формы заказа (только готовая продукция)</h3>
+              <a href="?shop=1" target="_blank" rel="noopener" class="btn-link sm">Открыть форму заказа</a>
             </div>
 
             <form id="shopSettingsForm" style="margin-top:10px;">
               <div class="grid-2">
                 <div>
-                  <label for="shopTitleInput">Название раздела заказов</label>
+                  <label for="shopTitleInput">Название формы заказа</label>
                   <input id="shopTitleInput" type="text" placeholder="Например: Склад — оформление заказа" />
                 </div>
                 <div>
@@ -1231,7 +1291,7 @@
             </form>
 
             <div style="margin-top:14px; border-top:1px solid var(--border); padding-top:12px;">
-              <h3 style="margin:0 0 8px;">Позиции в форме заказа</h3>
+              <h3 style="margin:0 0 8px;">Готовая продукция в форме заказа</h3>
               <div id="shopAdminProductsWrap" class="muted">Загрузка позиций...</div>
             </div>
           </div>
@@ -1293,6 +1353,7 @@
     const LOCAL_DELETED_CATS_KEY = "sklad_zamesy_deleted_cats_v1";
     const LOCAL_ITEM_META_KEY = "sklad_zamesy_local_item_meta_v1";
     const LOCAL_RAW_META_KEY = "sklad_zamesy_local_raw_meta_v1";
+    const LOCAL_SUPPLIERS_KEY = "sklad_zamesy_suppliers_v1";
     const LOCAL_STOCK_OVERRIDES_KEY = "sklad_zamesy_local_stock_overrides_v1";
     const LOCAL_RAW_OVERRIDES_KEY = "sklad_zamesy_local_raw_overrides_v1";
     const LOCAL_CLIENTS_KEY = "sklad_zamesy_local_clients_v1";
@@ -1309,7 +1370,7 @@
 
     const DEFAULT_SHOP_CFG = {
       title: "Склад — оформление заказа",
-      description: "Выберите категорию, укажите количество штук, добавьте в корзину и оформите заказ.",
+      description: "Выберите категорию готовой продукции, укажите количество штук, добавьте в корзину и оформите заказ.",
       whatsapp: ""
     };
 
@@ -1333,6 +1394,7 @@
     let ordersCache = [];
     let myShopOrdersCache = [];
     let clientsCache = [];
+    let suppliersMap = {};
     let shopConfig = Object.assign({}, DEFAULT_SHOP_CFG);
     let shopItemsMeta = {};
     let cartItems = [];
@@ -1342,6 +1404,7 @@
     let selectedSubcategoryId = "ALL";
     let selectedPackSubcatId = "ALL";
     let selectedRawSubcatId = "ALL";
+    let selectedProcGroup = "ALL";
     let selectedShopCategoryId = "cat-sklad";
     let hasClinicColumn = true;
 
@@ -1449,6 +1512,150 @@
         body: params
       });
     }
+
+    /* ПОСТАВЩИКИ ДЛЯ УПАКОВКИ, СЫРЬЯ И РАСХОДНИКОВ */
+    function getItemSuppliers(itemKey) {
+      const list = suppliersMap[String(itemKey)];
+      return Array.isArray(list) ? list : [];
+    }
+
+    function addSupplierToItem(itemKey, supplierObj) {
+      const cur = getItemSuppliers(itemKey);
+      cur.push(Object.assign({ id: "sup-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5) }, supplierObj));
+      suppliersMap[String(itemKey)] = cur;
+      saveJson(LOCAL_SUPPLIERS_KEY, suppliersMap);
+    }
+
+    function removeSupplierFromItem(itemKey, supplierId) {
+      const cur = getItemSuppliers(itemKey).filter((s) => String(s.id) !== String(supplierId));
+      suppliersMap[String(itemKey)] = cur;
+      saveJson(LOCAL_SUPPLIERS_KEY, suppliersMap);
+    }
+
+    function buildSupplierOrderText(row, supplier) {
+      const orderQty = Number(supplier.defaultQty || 0) > 0
+        ? `${Number(supplier.defaultQty)} ${row.unitLabel || "шт"}`
+        : "уточнить объём дозакупа";
+      return [
+        "Здравствуйте! Запрос на дозакуп:",
+        `Позиция: ${row.name} (${getCategoryName(row.category_id)})`,
+        `Текущий остаток: ${row.isRaw ? row.qty.toFixed(2) : formatCount(row.qty)} ${row.unitLabel || "шт"}`,
+        `Мин. порог: ${row.isRaw ? row.min.toFixed(2) : formatCount(row.min)} ${row.unitLabel || "шт"}`,
+        `Нужно заказать: ${orderQty}`
+      ].join("\n");
+    }
+
+    function getProcurementRows() {
+      const all = getUnifiedStockRows().filter((r) =>
+        ["cat-tara", "cat-travy", "cat-rashod"].includes(String(r.category_id))
+      );
+      if (selectedProcGroup === "ALL") return all;
+      return all.filter((r) => String(r.category_id) === String(selectedProcGroup));
+    }
+
+    function renderProcurementTab() {
+      const selectEl = $("supTargetSelect");
+      const wrap = $("procurementListWrap");
+      if (!selectEl || !wrap) return;
+
+      const allProc = getUnifiedStockRows().filter((r) =>
+        ["cat-tara", "cat-travy", "cat-rashod"].includes(String(r.category_id))
+      );
+
+      selectEl.innerHTML = allProc.length
+        ? allProc.map((r) => `<option value="${escapeHtml(r.key)}">[${escapeHtml(getCategoryName(r.category_id))}] ${escapeHtml(r.name)} (${r.isRaw ? r.qty.toFixed(2) : formatCount(r.qty)} ${escapeHtml(r.unitLabel)})</option>`).join("")
+        : '<option value="">Нет позиций упаковки, сырья или расходников</option>';
+
+      const rows = getProcurementRows();
+      if (!rows.length) {
+        wrap.innerHTML = '<div class="muted">В этом разделе пока нет позиций.</div>';
+        return;
+      }
+
+      wrap.innerHTML = rows.map((r) => {
+        const isLow = isThresholdReached(r.qty, r.min);
+        const sups = getItemSuppliers(r.key);
+        const qtyStr = `${r.isRaw ? r.qty.toFixed(2) : formatCount(r.qty)} ${r.unitLabel}`;
+        const minStr = r.min > 0 ? `${r.isRaw ? r.min.toFixed(2) : formatCount(r.min)} ${r.unitLabel}` : "не задан";
+
+        const supsHtml = sups.length
+          ? sups.map((s) => {
+              const waUrl = buildWhatsAppUrl(s.phone, buildSupplierOrderText(r, s));
+              return `<div class="supplier-pill">
+                <div>
+                  <b>${escapeHtml(s.name)}</b>
+                  <span class="muted">• ${escapeHtml(s.phone)}${Number(s.defaultQty) > 0 ? ` • дозакуп: ${Number(s.defaultQty)} ${escapeHtml(r.unitLabel)}` : ""}</span>
+                </div>
+                <div class="row">
+                  <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener" class="btn-link sm wa-btn">${isLow ? "Заказать по порогу в WhatsApp" : "Написать в WhatsApp"}</a>
+                  <button type="button" class="sm danger del-sup-btn" data-item-key="${escapeHtml(r.key)}" data-sup-id="${escapeHtml(s.id)}">✕</button>
+                </div>
+              </div>`;
+            }).join("")
+          : '<div class="muted" style="margin-top:8px;">Поставщики ещё не добавлены — укажите номер WhatsApp в форме выше.</div>';
+
+        return `<div class="subcard" style="${isLow ? "border-color: rgba(217,56,58,0.55); background: rgba(217,56,58,0.06);" : ""}">
+          <div class="between">
+            <div>
+              <b>${escapeHtml(r.name)}</b>
+              <span class="badge" style="margin-left:6px;">${escapeHtml(getCategoryName(r.category_id))}</span>
+              ${isLow ? '<span class="badge danger" style="margin-left:4px;">Порог достигнут</span>' : ""}
+            </div>
+            <div class="row">
+              <span class="${isLow ? "low-qty" : "ok-qty"}">Остаток: ${escapeHtml(qtyStr)}</span>
+              ${renderThresholdChip(r.id, r.name, r.min, r.unitLabel, r.isRaw)}
+            </div>
+          </div>
+          <div class="muted" style="margin-top:4px;">Мин. порог: ${escapeHtml(minStr)}</div>
+          ${supsHtml}
+        </div>`;
+      }).join("");
+
+      wrap.querySelectorAll(".del-sup-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          removeSupplierFromItem(btn.dataset.itemKey, btn.dataset.supId);
+          showAlert("appAlert", "ok", "Поставщик удалён.");
+          renderProcurementTab();
+        });
+      });
+
+      wrap.querySelectorAll("[data-lp-thresh-id]").forEach((chip) => {
+        attachLongPress(
+          chip,
+          () => openThresholdLongPressSheet({
+            id: chip.dataset.lpThreshId,
+            name: chip.dataset.lpThreshName,
+            currentMin: chip.dataset.lpThreshMin,
+            unitLabel: chip.dataset.lpThreshUnit,
+            isRaw: chip.dataset.lpThreshRaw === "1"
+          })
+        );
+      });
+    }
+
+    document.querySelectorAll("#procGroupPills .pill-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedProcGroup = btn.dataset.procGroup;
+        document.querySelectorAll("#procGroupPills .pill-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        renderProcurementTab();
+      });
+    });
+
+    $("addSupplierForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const itemKey = $("supTargetSelect").value;
+      const name = $("supNameInput").value.trim();
+      const phone = $("supPhoneInput").value.trim();
+      const defaultQty = Math.max(0, Number($("supOrderQtyInput").value) || 0);
+      if (!itemKey || !name || !phone) return;
+
+      addSupplierToItem(itemKey, { name, phone, defaultQty });
+      $("supNameInput").value = "";
+      $("supPhoneInput").value = "";
+      $("supOrderQtyInput").value = "";
+      showAlert("appAlert", "ok", `Поставщик «${name}» сохранён.`);
+      renderProcurementTab();
+    });
 
     function attachLongPress(el, onLongPress, onShortTap = null, delayMs = 550) {
       if (!el) return;
@@ -1778,11 +1985,12 @@
       return foundByName ? String(foundByName.id) : "cat-sklad";
     }
 
+    /* В ФОРМЕ ЗАКАЗА ТОЛЬКО ГОТОВАЯ ПРОДУКЦИЯ (БЕЗ УПАКОВКИ, СЫРЬЯ И РАСХОДНИКОВ) */
     function isNonOrderableCategory(item) {
       const catId = resolveItemCategoryId(item);
-      if (catId === "cat-tara" || catId === "cat-travy") return true;
+      if (["cat-tara", "cat-travy", "cat-rashod"].includes(catId)) return true;
       const catName = String(getCategoryName(catId) || "").trim().toLowerCase();
-      return ["упаковка", "тара и упаковка", "тара", "сырьё", "сырье", "травы", "ингредиенты", "ингредиент"].includes(catName);
+      return ["упаковка", "тара и упаковка", "тара", "сырьё", "сырье", "травы", "ингредиенты", "ингредиент", "расходники"].includes(catName);
     }
 
     function getUniqueCatalogItems() {
@@ -1919,6 +2127,7 @@
     function refreshAllViews() {
       renderCategoryFilters();
       renderStock();
+      renderProcurementTab();
       renderPackagingSection();
       renderRawTabSection();
       renderClinicTable();
@@ -1942,7 +2151,7 @@
     }
 
     function getOrderableCategories() {
-      return categoriesCache.filter((c) => !c.parent_id && String(c.id) !== "cat-tara" && String(c.id) !== "cat-travy");
+      return categoriesCache.filter((c) => !c.parent_id && !["cat-tara", "cat-travy", "cat-rashod"].includes(String(c.id)));
     }
 
     function renderShopCategoryPills() {
@@ -1992,7 +2201,7 @@
 
       const catWrap = $("shopCatalogWrap");
       if (!items.length) {
-        catWrap.innerHTML = `<div class="muted">В категории «${escapeHtml(getCategoryName(selectedShopCategoryId))}» пока нет позиций для заказа.</div>`;
+        catWrap.innerHTML = `<div class="muted">В категории «${escapeHtml(getCategoryName(selectedShopCategoryId))}» пока нет готовой продукции для заказа.</div>`;
       } else {
         catWrap.innerHTML = items.map((it) => {
           const meta = getShopProductMeta(it.id);
@@ -2417,7 +2626,7 @@
       const items = getUniqueCatalogItems().filter((it) => !isNonOrderableCategory(it));
       const wrap = $("shopAdminProductsWrap");
       if (!items.length) {
-        wrap.innerHTML = '<div class="muted">Сначала добавьте позиции.</div>';
+        wrap.innerHTML = '<div class="muted">Сначала добавьте готовую продукцию.</div>';
         return;
       }
 
@@ -2658,11 +2867,11 @@
     function applyRoleTabs() {
       const group = getRoleGroup();
       const allowedByGroup = {
-        owner: ["stock", "packaging", "raw", "clinic", "clients", "batch", "history", "settings"],
-        storekeeper: ["stock", "packaging", "raw", "history"],
-        worker: ["batch", "stock", "raw", "history"],
+        owner: ["stock", "procurement", "packaging", "raw", "clinic", "clients", "batch", "history", "settings"],
+        storekeeper: ["stock", "procurement", "packaging", "raw", "history"],
+        worker: ["batch", "stock", "procurement", "raw", "history"],
         clinic: ["clinic"],
-        packaging: ["packaging", "history"]
+        packaging: ["procurement", "packaging", "history"]
       };
       const allowed = allowedByGroup[group] || allowedByGroup.owner;
 
@@ -2682,7 +2891,7 @@
       document.querySelectorAll("#tabsBar .tab").forEach((t) => {
         t.classList.toggle("active", t.dataset.tab === target);
       });
-      ["stock", "packaging", "raw", "clinic", "clients", "batch", "history", "settings"].forEach((name) => {
+      ["stock", "procurement", "packaging", "raw", "clinic", "clients", "batch", "history", "settings"].forEach((name) => {
         $("tab-" + name).classList.toggle("hidden", name !== target);
       });
     }
@@ -2774,6 +2983,8 @@
           if (c.id === "cat-sklad" && c.name === "Склад") return Object.assign({}, c, { name: "Позиции" });
           return c;
         });
+
+        suppliersMap = loadJson(LOCAL_SUPPLIERS_KEY, {});
 
         const localOrders = loadJson(LOCAL_ORDERS_KEY, []);
         ordersCache = Array.isArray(dbOrders) && dbOrders.length ? dbOrders : localOrders;
@@ -3452,7 +3663,7 @@
     function getClinicAllowedItems() {
       return getUniqueCatalogItems().filter((it) => {
         const catId = String(it.category_id || "cat-sklad");
-        return catId !== "cat-travy" && catId !== "cat-tara";
+        return !["cat-travy", "cat-tara", "cat-rashod"].includes(catId);
       });
     }
 
