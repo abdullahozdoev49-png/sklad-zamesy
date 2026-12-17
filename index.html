@@ -103,7 +103,7 @@
       cursor: pointer;
       background: var(--p-368);
       color: #11181C;
-      transition: background 0.15s ease, transform 0.05s ease;
+      transition: background 0.15s ease, transform 0.08s ease, box-shadow 0.12s ease;
     }
     button:hover,
     button.secondary:hover,
@@ -166,6 +166,38 @@
     button.qty-pill-btn.danger-pill:hover {
       background: #B91C1C;
       border-color: #B91C1C;
+    }
+
+    .threshold-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--p-179-soft);
+      color: var(--p-431);
+      border: 1px dashed var(--p-431);
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    .threshold-chip.is-set {
+      background: rgba(201, 122, 22, 0.16);
+      color: #7C2D12;
+      border-style: solid;
+      border-color: rgba(201, 122, 22, 0.55);
+    }
+    .longpress-active {
+      transform: scale(0.96) !important;
+      box-shadow: 0 0 0 3px rgba(120, 190, 32, 0.45) !important;
+    }
+    .longpress-target {
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
     }
 
     .inline-qty-box {
@@ -422,6 +454,26 @@
     .floating-cart-bar b {
       color: #FFFFFF;
     }
+
+    .lp-sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 28, 0.45);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 16px;
+      z-index: 120;
+    }
+    .lp-sheet {
+      width: 100%;
+      max-width: 460px;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 18px 40px rgba(17, 24, 28, 0.28);
+    }
   </style>
 </head>
 <body>
@@ -642,7 +694,10 @@
         <div id="categoryFilterPills" class="cat-pills"></div>
 
         <div id="subcategoryFilterWrap" class="hidden">
-          <label>Подкатегория</label>
+          <div class="between">
+            <label style="margin:0;">Подкатегория</label>
+            <span class="muted">Зажмите подкатегорию, чтобы удалить или переименовать</span>
+          </div>
           <div id="subcategoryFilterPills" class="cat-pills"></div>
         </div>
 
@@ -663,7 +718,7 @@
         <div class="between">
           <div>
             <h2>Упаковка</h2>
-            <div class="muted">Наличие упаковки по подкатегориям. Нажмите на цифру, чтобы быстро изменить остаток.</div>
+            <div class="muted">Нажмите на количество для быстрой правки, зажмите порог — чтобы изменить его, зажмите подкатегорию — чтобы удалить.</div>
           </div>
           <div class="row">
             <button type="button" id="quickAddPackBtn" class="sm">+ Добавить упаковку</button>
@@ -742,7 +797,7 @@
         <div class="between">
           <div>
             <h2>Сырьё</h2>
-            <div class="muted">Травы, мацераты и другое сырьё по подкатегориям. Нажмите на остаток для быстрой правки.</div>
+            <div class="muted">Травы, мацераты и другое сырьё. Зажмите подкатегорию (например, «Травы») для удаления или порог — для правки.</div>
           </div>
           <div class="row">
             <button type="button" id="quickAddRawBtn" class="sm">+ Добавить сырьё</button>
@@ -1199,6 +1254,35 @@
     </div>
   </div>
 
+  <!-- ЛИСТ БЫСТРОГО ДЕЙСТВИЯ ПО ЗАЖИМУ -->
+  <div id="longPressSheetBackdrop" class="lp-sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="lpSheetTitle">
+    <div id="lpSheetBox" class="lp-sheet">
+      <div class="between">
+        <h3 id="lpSheetTitle" style="margin:0; color:var(--p-433);">Действие</h3>
+        <button type="button" id="lpSheetCloseBtn" class="sm ghost-edit">✕</button>
+      </div>
+      <div id="lpSheetSub" class="muted" style="margin-top:6px;"></div>
+
+      <div id="lpSubcatPanel" class="hidden" style="margin-top:14px;">
+        <label for="lpSubcatRenameInput">Название подкатегории</label>
+        <input id="lpSubcatRenameInput" type="text" />
+        <div class="row" style="margin-top:12px;">
+          <button type="button" id="lpSubcatSaveBtn" class="sm" style="flex:1;">Сохранить имя</button>
+          <button type="button" id="lpSubcatDeleteBtn" class="sm danger" style="flex:1;">Удалить подкатегорию</button>
+        </div>
+      </div>
+
+      <div id="lpThresholdPanel" class="hidden" style="margin-top:14px;">
+        <label id="lpThresholdLabel" for="lpThresholdInput">Минимальный порог</label>
+        <input id="lpThresholdInput" type="number" min="0" step="0.01" />
+        <div class="row" style="margin-top:12px;">
+          <button type="button" id="lpThresholdSaveBtn" class="sm" style="flex:1;">Сохранить порог</button>
+          <button type="button" id="lpThresholdClearBtn" class="sm ghost-edit">Убрать порог (0)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     const SUPABASE_URL = "https://gttzbijgmanuciqrlzjz.supabase.co";
     const SUPABASE_KEY = "sb_publishable_LJn5Cof_IIIZJAHHR_NHrQ_zkn_UZr3";
@@ -1206,6 +1290,7 @@
     const LOCAL_ORDERS_KEY = "sklad_zamesy_local_orders_v1";
     const LOCAL_MY_SHOP_ORDERS_KEY = "sklad_zamesy_my_shop_orders_v1";
     const LOCAL_CATS_KEY = "sklad_zamesy_local_cats_v1";
+    const LOCAL_DELETED_CATS_KEY = "sklad_zamesy_deleted_cats_v1";
     const LOCAL_ITEM_META_KEY = "sklad_zamesy_local_item_meta_v1";
     const LOCAL_RAW_META_KEY = "sklad_zamesy_local_raw_meta_v1";
     const LOCAL_STOCK_OVERRIDES_KEY = "sklad_zamesy_local_stock_overrides_v1";
@@ -1262,6 +1347,8 @@
 
     let isEditingCats = false;
     let inlineQtyEditorKey = null;
+
+    let lpContext = null;
 
     const $ = (id) => document.getElementById(id);
 
@@ -1362,6 +1449,194 @@
         body: params
       });
     }
+
+    function attachLongPress(el, onLongPress, onShortTap = null, delayMs = 550) {
+      if (!el) return;
+      let timer = null;
+      let triggered = false;
+      let startX = 0;
+      let startY = 0;
+
+      const clearTimer = () => {
+        if (timer) {
+          clearTimeout(timer);
+          timer = null;
+        }
+        el.classList.remove("longpress-active");
+      };
+
+      const startPress = (clientX, clientY) => {
+        triggered = false;
+        startX = clientX;
+        startY = clientY;
+        el.classList.add("longpress-active");
+        timer = setTimeout(() => {
+          timer = null;
+          triggered = true;
+          el.classList.remove("longpress-active");
+          if (navigator.vibrate) {
+            try { navigator.vibrate(25); } catch (_) {}
+          }
+          onLongPress();
+        }, delayMs);
+      };
+
+      el.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        startPress(e.clientX, e.clientY);
+      });
+
+      el.addEventListener("pointermove", (e) => {
+        if (!timer) return;
+        if (Math.abs(e.clientX - startX) > 10 || Math.abs(e.clientY - startY) > 10) {
+          clearTimer();
+        }
+      });
+
+      el.addEventListener("pointerup", () => {
+        const wasLong = triggered;
+        clearTimer();
+        if (!wasLong && typeof onShortTap === "function") {
+          onShortTap();
+        }
+      });
+
+      el.addEventListener("pointercancel", clearTimer);
+      el.addEventListener("pointerleave", clearTimer);
+      el.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        clearTimer();
+        triggered = true;
+        onLongPress();
+      });
+    }
+
+    function closeLongPressSheet() {
+      lpContext = null;
+      $("longPressSheetBackdrop").classList.add("hidden");
+      $("lpSubcatPanel").classList.add("hidden");
+      $("lpThresholdPanel").classList.add("hidden");
+    }
+
+    $("lpSheetCloseBtn").addEventListener("click", closeLongPressSheet);
+    $("longPressSheetBackdrop").addEventListener("click", (e) => {
+      if (e.target === $("longPressSheetBackdrop")) closeLongPressSheet();
+    });
+
+    function openSubcategoryLongPressSheet(subcatId) {
+      const sub = categoriesCache.find((c) => String(c.id) === String(subcatId));
+      if (!sub || !sub.parent_id) return;
+      const parent = categoriesCache.find((c) => String(c.id) === String(sub.parent_id));
+
+      lpContext = { type: "subcat", id: String(sub.id) };
+      $("lpSheetTitle").textContent = "Подкатегория";
+      $("lpSheetSub").textContent = `Категория: ${parent ? parent.name : "Раздел"} • ${sub.name}`;
+      $("lpSubcatRenameInput").value = sub.name;
+      $("lpSubcatPanel").classList.remove("hidden");
+      $("lpThresholdPanel").classList.add("hidden");
+      $("longPressSheetBackdrop").classList.remove("hidden");
+      setTimeout(() => $("lpSubcatRenameInput").focus(), 40);
+    }
+
+    $("lpSubcatSaveBtn").addEventListener("click", async () => {
+      if (!lpContext || lpContext.type !== "subcat") return;
+      const nextName = $("lpSubcatRenameInput").value.trim();
+      if (!nextName) return;
+      const subId = lpContext.id;
+      const target = categoriesCache.find((c) => String(c.id) === String(subId));
+      if (target) target.name = nextName;
+
+      const localCats = loadJson(LOCAL_CATS_KEY, []);
+      const idx = localCats.findIndex((c) => String(c.id) === String(subId));
+      if (idx >= 0) {
+        localCats[idx].name = nextName;
+      } else {
+        localCats.push({ id: subId, name: nextName, parent_id: target ? target.parent_id : null });
+      }
+      saveJson(LOCAL_CATS_KEY, localCats);
+      await sbFetch(`/rest/v1/categories?id=eq.${encodeURIComponent(subId)}`, {
+        method: "PATCH",
+        body: { name: nextName }
+      }).catch(() => {});
+
+      closeLongPressSheet();
+      showAlert("appAlert", "ok", `Подкатегория переименована в «${nextName}».`);
+      refreshAllViews();
+    });
+
+    $("lpSubcatDeleteBtn").addEventListener("click", async () => {
+      if (!lpContext || lpContext.type !== "subcat") return;
+      const subId = lpContext.id;
+      const target = categoriesCache.find((c) => String(c.id) === String(subId));
+      const subName = target ? target.name : "подкатегорию";
+      if (!confirm(`Удалить подкатегорию «${subName}»? Позиции останутся без этой подкатегории.`)) return;
+
+      const deleted = loadJson(LOCAL_DELETED_CATS_KEY, []);
+      if (!deleted.includes(String(subId))) {
+        deleted.push(String(subId));
+        saveJson(LOCAL_DELETED_CATS_KEY, deleted);
+      }
+
+      const localCats = loadJson(LOCAL_CATS_KEY, []).filter((c) => String(c.id) !== String(subId));
+      saveJson(LOCAL_CATS_KEY, localCats);
+
+      await sbFetch(`/rest/v1/categories?id=eq.${encodeURIComponent(subId)}`, {
+        method: "DELETE"
+      }).catch(() => {});
+
+      if (String(selectedSubcategoryId) === String(subId)) selectedSubcategoryId = "ALL";
+      if (String(selectedPackSubcatId) === String(subId)) selectedPackSubcatId = "ALL";
+      if (String(selectedRawSubcatId) === String(subId)) selectedRawSubcatId = "ALL";
+
+      closeLongPressSheet();
+      showAlert("appAlert", "ok", `Подкатегория «${subName}» удалена.`);
+      await loadAllData();
+    });
+
+    function openThresholdLongPressSheet(opts) {
+      lpContext = {
+        type: "threshold",
+        id: opts.id,
+        isRaw: Boolean(opts.isRaw),
+        unitLabel: opts.unitLabel || ""
+      };
+      $("lpSheetTitle").textContent = "Минимальный порог";
+      $("lpSheetSub").textContent = `${opts.name} — подсветка сработает, когда остаток станет меньше или равен порогу.`;
+      $("lpThresholdLabel").textContent = opts.unitLabel ? `Порог (${opts.unitLabel})` : "Минимальный порог";
+      $("lpThresholdInput").value = String(Number(opts.currentMin ?? 0));
+      $("lpSubcatPanel").classList.add("hidden");
+      $("lpThresholdPanel").classList.remove("hidden");
+      $("longPressSheetBackdrop").classList.remove("hidden");
+      setTimeout(() => $("lpThresholdInput").focus(), 40);
+    }
+
+    async function applyThresholdValue(nextMin) {
+      if (!lpContext || lpContext.type !== "threshold") return;
+      const val = Math.max(0, Number(nextMin) || 0);
+      try {
+        if (lpContext.isRaw) {
+          await sbFetch(`/rest/v1/stock_items?id=eq.${encodeURIComponent(lpContext.id)}`, {
+            method: "PATCH",
+            body: { min_threshold: val, updated_at: new Date().toISOString() }
+          });
+        } else {
+          await setCatalogGroupField(lpContext.id, "min_threshold", val);
+        }
+        closeLongPressSheet();
+        showAlert("appAlert", "ok", val > 0 ? `Новый порог сохранён: ${val}.` : "Порог отключён.");
+        await loadAllData();
+      } catch (err) {
+        showAlert("appAlert", "err", "Не удалось сохранить порог: " + (err.message || err));
+      }
+    }
+
+    $("lpThresholdSaveBtn").addEventListener("click", () => {
+      applyThresholdValue($("lpThresholdInput").value);
+    });
+
+    $("lpThresholdClearBtn").addEventListener("click", () => {
+      applyThresholdValue(0);
+    });
 
     async function recordMovement(movementType, quantity, note) {
       const entry = {
@@ -1513,6 +1788,7 @@
     function getUniqueCatalogItems() {
       const metaMap = getItemMetaMap();
       const stockOverrides = loadJson(LOCAL_STOCK_OVERRIDES_KEY, {});
+      const deletedCats = new Set(loadJson(LOCAL_DELETED_CATS_KEY, []).map(String));
       const map = new Map();
 
       for (const it of catalogCache) {
@@ -1526,7 +1802,8 @@
         const min = ov.min_threshold !== undefined ? Number(ov.min_threshold) : Number(it.min_threshold ?? 0);
         const localMeta = metaMap[String(it.id)] || {};
         const catId = ov.category_id || it.category_id || localMeta.category_id || resolveItemCategoryId(it);
-        const subcatId = ov.subcategory_id !== undefined ? ov.subcategory_id : (it.subcategory_id || localMeta.subcategory_id || "");
+        let subcatId = ov.subcategory_id !== undefined ? ov.subcategory_id : (it.subcategory_id || localMeta.subcategory_id || "");
+        if (subcatId && deletedCats.has(String(subcatId))) subcatId = "";
 
         if (!map.has(key)) {
           map.set(key, {
@@ -1556,6 +1833,7 @@
     function getUniqueRawItems() {
       const metaMap = getRawMetaMap();
       const rawOverrides = loadJson(LOCAL_RAW_OVERRIDES_KEY, {});
+      const deletedCats = new Set(loadJson(LOCAL_DELETED_CATS_KEY, []).map(String));
       const map = new Map();
 
       for (const r of rawCache) {
@@ -1567,7 +1845,8 @@
         const min = ov.min_threshold !== undefined ? Number(ov.min_threshold) : Number(r.min_threshold ?? 0);
         const unit = ov.unit !== undefined ? ov.unit : (r.unit || "");
         const localMeta = metaMap[String(r.id)] || {};
-        const subcatId = ov.subcategory_id !== undefined ? ov.subcategory_id : (r.subcategory_id || localMeta.subcategory_id || "");
+        let subcatId = ov.subcategory_id !== undefined ? ov.subcategory_id : (r.subcategory_id || localMeta.subcategory_id || "");
+        if (subcatId && deletedCats.has(String(subcatId))) subcatId = "";
 
         if (!map.has(key)) {
           map.set(key, {
@@ -2477,13 +2756,16 @@
         movementsCache = Array.isArray(movs) ? movs : [];
 
         const localCats = loadJson(LOCAL_CATS_KEY, []);
+        const deletedCats = new Set(loadJson(LOCAL_DELETED_CATS_KEY, []).map(String));
         const merged = [...DEFAULT_CATEGORIES];
         if (Array.isArray(dbCats) && dbCats.length) {
           for (const c of dbCats) {
+            if (deletedCats.has(String(c.id))) continue;
             if (!merged.some((d) => String(d.id) === String(c.id))) merged.push(c);
           }
         }
         for (const l of localCats) {
+          if (deletedCats.has(String(l.id))) continue;
           if (!merged.some((d) => String(d.id) === String(l.id))) merged.push(l);
         }
         categoriesCache = merged.map((c) => {
@@ -2597,6 +2879,13 @@
       return `<button type="button" class="qty-pill-btn ${isLow ? "danger-pill" : ""}" data-open-qty="${escapeHtml(editorKey)}" title="Нажмите, чтобы изменить количество">${escapeHtml(labelText)}</button>`;
     }
 
+    function renderThresholdChip(id, name, minVal, unitLabel, isRaw = false) {
+      const min = Number(minVal ?? 0);
+      const formattedMin = isRaw ? min.toFixed(2) : formatCount(min);
+      const label = min > 0 ? `Порог: ${formattedMin}${unitLabel ? " " + unitLabel : ""}` : "Задать порог";
+      return `<span class="threshold-chip ${min > 0 ? "is-set" : ""}" data-lp-thresh-id="${escapeHtml(id)}" data-lp-thresh-name="${escapeHtml(name)}" data-lp-thresh-min="${escapeHtml(String(min))}" data-lp-thresh-unit="${escapeHtml(unitLabel || "")}" data-lp-thresh-raw="${isRaw ? "1" : "0"}" title="Зажмите, чтобы изменить порог">${escapeHtml(label)}</span>`;
+    }
+
     function bindQuickQtyEvents(containerEl) {
       containerEl.querySelectorAll("[data-open-qty]").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -2623,6 +2912,20 @@
           }
         });
       });
+
+      containerEl.querySelectorAll("[data-lp-thresh-id]").forEach((chip) => {
+        attachLongPress(
+          chip,
+          () => openThresholdLongPressSheet({
+            id: chip.dataset.lpThreshId,
+            name: chip.dataset.lpThreshName,
+            currentMin: chip.dataset.lpThreshMin,
+            unitLabel: chip.dataset.lpThreshUnit,
+            isRaw: chip.dataset.lpThreshRaw === "1"
+          }),
+          () => showAlert("appAlert", "info", "Зажмите на пороге (около 0.5 сек), чтобы отредактировать его.")
+        );
+      });
     }
 
     function renderCategoryFilters() {
@@ -2647,14 +2950,27 @@
       if (subcats.length) {
         $("subcategoryFilterWrap").classList.remove("hidden");
         const subPills = [`<button type="button" class="pill-btn ${selectedSubcategoryId === "ALL" ? "active" : ""}" data-sub="ALL">Все подкатегории</button>`]
-          .concat(subcats.map((s) => `<button type="button" class="pill-btn ${selectedSubcategoryId === s.id ? "active" : ""}" data-sub="${escapeHtml(s.id)}">${escapeHtml(s.name)}</button>`));
+          .concat(subcats.map((s) => `<button type="button" class="pill-btn longpress-target ${selectedSubcategoryId === s.id ? "active" : ""}" data-sub="${escapeHtml(s.id)}">${escapeHtml(s.name)}</button>`));
         $("subcategoryFilterPills").innerHTML = subPills.join("");
         $("subcategoryFilterPills").querySelectorAll(".pill-btn").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            selectedSubcategoryId = btn.dataset.sub;
-            renderCategoryFilters();
-            renderStock();
-          });
+          const subId = btn.dataset.sub;
+          if (subId === "ALL") {
+            btn.addEventListener("click", () => {
+              selectedSubcategoryId = "ALL";
+              renderCategoryFilters();
+              renderStock();
+            });
+          } else {
+            attachLongPress(
+              btn,
+              () => openSubcategoryLongPressSheet(subId),
+              () => {
+                selectedSubcategoryId = subId;
+                renderCategoryFilters();
+                renderStock();
+              }
+            );
+          }
         });
       } else {
         $("subcategoryFilterWrap").classList.add("hidden");
@@ -2781,6 +3097,7 @@
       let html = `<table><thead><tr>
         <th>Название</th>
         <th>Количество</th>
+        <th>Порог</th>
       </tr></thead><tbody>`;
 
       for (const it of rows) {
@@ -2791,6 +3108,7 @@
         html += `<tr class="${isLow ? "low-row" : ""}">
           <td><b>${escapeHtml(it.name)}</b> ${isLow ? '<span class="badge danger">Порог</span>' : ""}</td>
           <td>${renderQtyPill("stock-tab-" + it.key, formatted, isLow, fieldName, it.id, it.isRaw)}</td>
+          <td>${renderThresholdChip(it.id, it.name, it.min, it.unitLabel, it.isRaw)}</td>
         </tr>`;
       }
       html += "</tbody></table>";
@@ -2856,13 +3174,25 @@
         subs.map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`).join("");
 
       const pills = [`<button type="button" class="pill-btn ${selectedPackSubcatId === "ALL" ? "active" : ""}" data-psub="ALL">Вся упаковка</button>`]
-        .concat(subs.map((s) => `<button type="button" class="pill-btn ${selectedPackSubcatId === s.id ? "active" : ""}" data-psub="${escapeHtml(s.id)}">${escapeHtml(s.name)}</button>`));
+        .concat(subs.map((s) => `<button type="button" class="pill-btn longpress-target ${selectedPackSubcatId === s.id ? "active" : ""}" data-psub="${escapeHtml(s.id)}">${escapeHtml(s.name)}</button>`));
       $("packSubcatPills").innerHTML = pills.join("");
       $("packSubcatPills").querySelectorAll(".pill-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          selectedPackSubcatId = btn.dataset.psub;
-          renderPackagingSection();
-        });
+        const pSub = btn.dataset.psub;
+        if (pSub === "ALL") {
+          btn.addEventListener("click", () => {
+            selectedPackSubcatId = "ALL";
+            renderPackagingSection();
+          });
+        } else {
+          attachLongPress(
+            btn,
+            () => openSubcategoryLongPressSheet(pSub),
+            () => {
+              selectedPackSubcatId = pSub;
+              renderPackagingSection();
+            }
+          );
+        }
       });
 
       let items = getPackagingItems();
@@ -2879,6 +3209,7 @@
       let html = `<table><thead><tr>
         <th>Название</th>
         <th>Количество</th>
+        <th>Порог</th>
       </tr></thead><tbody>`;
 
       for (const it of items) {
@@ -2889,6 +3220,7 @@
         html += `<tr class="${isLow ? "low-row" : ""}">
           <td><b>${escapeHtml(it.product_name)}</b> ${isLow ? '<span class="badge danger">Порог</span>' : ""}</td>
           <td>${renderQtyPill("pack-" + it.id, `${formatCount(qty)} шт`, isLow, "stock", it.id, false)}</td>
+          <td>${renderThresholdChip(it.id, it.product_name, min, "шт", false)}</td>
         </tr>`;
       }
       html += "</tbody></table>";
@@ -2995,13 +3327,25 @@
       $("rawSubcategory").innerHTML = subOpts;
 
       const pills = [`<button type="button" class="pill-btn ${selectedRawSubcatId === "ALL" ? "active" : ""}" data-rsub="ALL">Всё сырьё</button>`]
-        .concat(subs.map((s) => `<button type="button" class="pill-btn ${selectedRawSubcatId === s.id ? "active" : ""}" data-rsub="${escapeHtml(s.id)}">${escapeHtml(s.name)}</button>`));
+        .concat(subs.map((s) => `<button type="button" class="pill-btn longpress-target ${selectedRawSubcatId === s.id ? "active" : ""}" data-rsub="${escapeHtml(s.id)}">${escapeHtml(s.name)}</button>`));
       $("rawSubcatPills").innerHTML = pills.join("");
       $("rawSubcatPills").querySelectorAll(".pill-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          selectedRawSubcatId = btn.dataset.rsub;
-          renderRawTabSection();
-        });
+        const rSub = btn.dataset.rsub;
+        if (rSub === "ALL") {
+          btn.addEventListener("click", () => {
+            selectedRawSubcatId = "ALL";
+            renderRawTabSection();
+          });
+        } else {
+          attachLongPress(
+            btn,
+            () => openSubcategoryLongPressSheet(rSub),
+            () => {
+              selectedRawSubcatId = rSub;
+              renderRawTabSection();
+            }
+          );
+        }
       });
 
       let raws = getUniqueRawItems();
@@ -3018,6 +3362,7 @@
       let html = `<table><thead><tr>
         <th>Название</th>
         <th>Количество</th>
+        <th>Порог</th>
       </tr></thead><tbody>`;
 
       for (const r of raws) {
@@ -3027,6 +3372,7 @@
         html += `<tr class="${isLow ? "low-row" : ""}">
           <td><b>${escapeHtml(r.name)}</b> ${isLow ? '<span class="badge danger">Порог</span>' : ""}</td>
           <td>${renderQtyPill("raw-tab-" + r.id, `${qty.toFixed(2)} ${r.unit || ""}`, isLow, "quantity", r.id, true)}</td>
+          <td>${renderThresholdChip(r.id, r.name, min, r.unit || "", true)}</td>
         </tr>`;
       }
       html += "</tbody></table>";
@@ -3487,13 +3833,17 @@
           .map((r) => {
             const subs = categoriesCache.filter((s) => String(s.parent_id) === String(r.id));
             return subs.length
-              ? `<div style="margin-top:6px;"><b>${escapeHtml(r.name)}</b>: ${subs.map((s) => escapeHtml(s.name)).join(", ")}</div>`
+              ? `<div style="margin-top:6px;"><b>${escapeHtml(r.name)}</b>: ${subs.map((s) => `<span class="threshold-chip longpress-target" data-lp-sub-id="${escapeHtml(s.id)}">${escapeHtml(s.name)}</span>`).join(" ")}</div>`
               : "";
           })
           .filter(Boolean);
         treeWrap.innerHTML = withSubs.length
           ? withSubs.join("")
           : '<div class="muted" style="margin-top:6px;">Подкатегории ещё не созданы.</div>';
+
+        treeWrap.querySelectorAll("[data-lp-sub-id]").forEach((chip) => {
+          attachLongPress(chip, () => openSubcategoryLongPressSheet(chip.dataset.lpSubId));
+        });
       }
 
       const wrap = $("recipesListWrap");
