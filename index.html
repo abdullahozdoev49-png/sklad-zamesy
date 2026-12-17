@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Склад</title>
   <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./1000253183_2.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./1000253183_2.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./1000253182_2.jpg" />
   <meta name="theme-color" content="#1D252D" />
   <style>
     :root {
@@ -1516,6 +1519,47 @@
       return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name, "ru"));
     }
 
+    function findCatalogGroup(itemOrId) {
+      const items = getUniqueCatalogItems();
+      if (!itemOrId) return null;
+      const targetId = typeof itemOrId === "object" ? itemOrId.id : itemOrId;
+      const targetName = typeof itemOrId === "object" ? String(itemOrId.product_name || "").trim().toLowerCase() : "";
+      return items.find((it) =>
+        String(it.id) === String(targetId) ||
+        (Array.isArray(it.ids) && it.ids.some((x) => String(x) === String(targetId))) ||
+        (targetName && it.product_name.toLowerCase() === targetName)
+      ) || null;
+    }
+
+    async function setCatalogGroupField(itemOrId, field, totalNextVal) {
+      const group = findCatalogGroup(itemOrId);
+      const ids = group && Array.isArray(group.ids) && group.ids.length
+        ? group.ids
+        : [typeof itemOrId === "object" ? itemOrId.id : itemOrId];
+
+      const nowIso = new Date().toISOString();
+      const firstId = ids[0];
+      await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(firstId)}`, {
+        method: "PATCH",
+        body: { [field]: totalNextVal, updated_at: nowIso }
+      });
+
+      for (let i = 1; i < ids.length; i++) {
+        await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(ids[i])}`, {
+          method: "PATCH",
+          body: { [field]: 0, updated_at: nowIso }
+        });
+      }
+
+      const overrides = loadJson(LOCAL_STOCK_OVERRIDES_KEY, {});
+      for (const id of ids) {
+        if (overrides[String(id)]) {
+          delete overrides[String(id)][field];
+        }
+      }
+      saveJson(LOCAL_STOCK_OVERRIDES_KEY, overrides);
+    }
+
     function getCategoryName(id) {
       if (!id) return "Склад";
       const found = categoriesCache.find((c) => String(c.id) === String(id));
@@ -1947,9 +1991,8 @@
         saveJson(LOCAL_ORDERS_KEY, ordersCache);
       } catch (err) {
         submitBtn.disabled = false;
-        const waFallback = buildWhatsAppUrl(shopConfig.whatsapp, composeShopOrderText());
         renderMyShopOrders();
-        showAlert("shopAlert", "info", `Заказ сохранён на устройстве, но связь с базой прервалась (${err.message}). Можно отправить заказ в WhatsApp: ${waFallback}`);
+        showAlert("shopAlert", "info", `Заказ сохранён на устройстве, но связь с базой прервалась (${err.message}). Нажмите «Отправить в WhatsApp» рядом с формой, чтобы передать заказ вручную.`);
         return;
       }
 
@@ -2365,15 +2408,7 @@
       }
 
       try {
-        await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(itemId)}`, {
-          method: "PATCH",
-          body: { [field]: num, updated_at: new Date().toISOString() }
-        });
-        const overrides = loadJson(LOCAL_STOCK_OVERRIDES_KEY, {});
-        if (overrides[String(itemId)]) {
-          delete overrides[String(itemId)][field];
-          saveJson(LOCAL_STOCK_OVERRIDES_KEY, overrides);
-        }
+        await setCatalogGroupField(itemId, field, num);
         inlineQtyEditorKey = null;
         showAlert("appAlert", "ok", `Количество обновлено: ${formatCount(num)} шт.`);
         await loadAllData();
@@ -2687,15 +2722,12 @@
       const id = $("packInItem").value;
       const qty = parsePositiveQty($("packInQty").value);
       const note = $("packInNote").value.trim();
-      const item = getPackagingItems().find((c) => String(c.id) === String(id));
+      const item = findCatalogGroup(id);
       if (!item || !qty) return;
 
       const nextQty = Number(item.stock || 0) + qty;
       try {
-        await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, {
-          method: "PATCH",
-          body: { stock: nextQty, updated_at: new Date().toISOString() }
-        });
+        await setCatalogGroupField(item, "stock", nextQty);
         await recordMovement("Тара и упаковка: приход", qty, note || `${item.product_name} (+${qty} шт)`);
         $("packInQty").value = "";
         $("packInNote").value = "";
@@ -2711,7 +2743,7 @@
       const id = $("packOutItem").value;
       const qty = parsePositiveQty($("packOutQty").value);
       const note = $("packOutNote").value.trim();
-      const item = getPackagingItems().find((c) => String(c.id) === String(id));
+      const item = findCatalogGroup(id);
       if (!item || !qty) return;
 
       const cur = Number(item.stock || 0);
@@ -2722,10 +2754,7 @@
 
       const nextQty = cur - qty;
       try {
-        await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, {
-          method: "PATCH",
-          body: { stock: nextQty, updated_at: new Date().toISOString() }
-        });
+        await setCatalogGroupField(item, "stock", nextQty);
         await recordMovement("Тара и упаковка: расход", qty, note || `${item.product_name} (-${qty} шт)`);
         $("packOutQty").value = "";
         $("packOutNote").value = "";
@@ -2841,10 +2870,11 @@
             ? ord.items
             : [{ catalog_item_id: ord.catalog_item_id, product_name: ord.product_name, quantity: ord.quantity }];
 
+          const plannedUpdates = [];
           for (const line of list) {
             const qty = Number(line.quantity || 0);
             if (!qty) continue;
-            const catItem = getUniqueCatalogItems().find((c) => String(c.id) === String(line.catalog_item_id) || c.product_name === line.product_name);
+            const catItem = findCatalogGroup(line.catalog_item_id || line.product_name);
             if (catItem) {
               const curStock = Number(catItem.stock || 0);
               if (qty > curStock) {
@@ -2853,12 +2883,17 @@
               }
               const nextStock = curStock - qty;
               const nextClinic = isShopOrder ? Number(catItem.clinic_stock || 0) : Number(catItem.clinic_stock || 0) + qty;
-              await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(catItem.id)}`, {
-                method: "PATCH",
-                body: { stock: nextStock, clinic_stock: nextClinic, updated_at: new Date().toISOString() }
-              });
+              plannedUpdates.push({ catItem, nextStock, nextClinic });
             }
           }
+
+          for (const upd of plannedUpdates) {
+            await setCatalogGroupField(upd.catItem, "stock", upd.nextStock);
+            if (!isShopOrder) {
+              await setCatalogGroupField(upd.catItem, "clinic_stock", upd.nextClinic);
+            }
+          }
+
           await recordMovement(
             isShopOrder ? "Заказ собран" : "Заказ собран → Клиника",
             ord.quantity,
@@ -3119,16 +3154,18 @@
       const lines = recipeItemsCache.filter((ri) => String(ri.recipe_id) === String(recId));
       const herbSteps = lines.map((ri) => {
         const ing = raws.find((x) => String(x.id) === String(ri.stock_item_id));
+        const missing = !ing;
         const unit = ri.unit || (ing && ing.unit) || "";
         const currentQty = ing ? Number(ing.quantity ?? 0) : 0;
         const needQty = Number(ri.amount || 0) * mult;
         const afterQty = currentQty - needQty;
-        const enough = currentQty >= needQty;
+        const enough = !missing && currentQty >= needQty;
         const hitsThreshold = ing ? isThresholdReached(afterQty, ing.min_threshold) : false;
 
         return {
-          name: ing ? ing.name : String(ri.stock_item_id),
+          name: ing ? ing.name : `Позиция не найдена (${ri.stock_item_id})`,
           itemId: ing ? ing.id : ri.stock_item_id,
+          missing,
           unit,
           currentQty,
           needQty,
@@ -3176,7 +3213,7 @@
             <span class="low-qty">уйдёт: −${h.needQty.toFixed(2)} ${escapeHtml(h.unit)}</span>
             <span class="muted">→ останется:</span>
             <b class="${(!h.enough || h.hitsThreshold) ? "low-qty" : ""}">${h.afterQty.toFixed(2)} ${escapeHtml(h.unit)}</b>
-            ${!h.enough ? '<span class="badge danger">Не хватает</span>' : (h.hitsThreshold ? '<span class="badge danger">Порог</span>' : '<span class="badge ok-pill">Хватает</span>')}
+            ${h.missing ? '<span class="badge danger">Нет в остатках</span>' : (!h.enough ? '<span class="badge danger">Не хватает</span>' : (h.hitsThreshold ? '<span class="badge danger">Порог</span>' : '<span class="badge ok-pill">Хватает</span>'))}
           </div>
         </div>
       `).join("");
@@ -3375,14 +3412,11 @@
         const id = $("clinicInItem").value;
         const qty = parsePositiveQty($("clinicInQty").value);
         const note = $("clinicInNote").value.trim();
-        const item = getUniqueCatalogItems().find((c) => String(c.id) === String(id));
+        const item = findCatalogGroup(id);
         if (!item || !qty) return;
 
         const nextClinic = Number(item.clinic_stock || 0) + qty;
-        await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, {
-          method: "PATCH",
-          body: { clinic_stock: nextClinic, updated_at: new Date().toISOString() }
-        });
+        await setCatalogGroupField(item, "clinic_stock", nextClinic);
         await recordMovement("Клиника: приход", qty, note || `${item.product_name} (+${qty} шт)`);
         $("clinicInQty").value = "";
         $("clinicInNote").value = "";
@@ -3399,17 +3433,14 @@
         const id = $("clinicSetItem").value;
         const nextClinic = Number($("clinicSetQty").value);
         const note = $("clinicSetNote").value.trim();
-        const item = getUniqueCatalogItems().find((c) => String(c.id) === String(id));
+        const item = findCatalogGroup(id);
         if (!item) return;
         if (!Number.isFinite(nextClinic) || nextClinic < 0) {
           showAlert("appAlert", "err", "Остаток при сверке не может быть отрицательным.");
           return;
         }
 
-        await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, {
-          method: "PATCH",
-          body: { clinic_stock: nextClinic, updated_at: new Date().toISOString() }
-        });
+        await setCatalogGroupField(item, "clinic_stock", nextClinic);
         await recordMovement("Клиника: сверка", nextClinic, note || `${item.product_name}: сверено ${formatCount(nextClinic)} шт`);
         $("clinicSetQty").value = "";
         $("clinicSetNote").value = "";
@@ -3426,7 +3457,7 @@
         const id = $("clinicOutItem").value;
         const qty = parsePositiveQty($("clinicOutQty").value);
         const note = $("clinicOutNote").value.trim();
-        const item = getUniqueCatalogItems().find((c) => String(c.id) === String(id));
+        const item = findCatalogGroup(id);
         if (!item || !qty) return;
 
         const curClinic = Number(item.clinic_stock || 0);
@@ -3436,10 +3467,7 @@
         }
 
         const nextClinic = curClinic - qty;
-        await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, {
-          method: "PATCH",
-          body: { clinic_stock: nextClinic, updated_at: new Date().toISOString() }
-        });
+        await setCatalogGroupField(item, "clinic_stock", nextClinic);
         await recordMovement("Клиника: расход", qty, note || `${item.product_name} (-${qty} шт)`);
         $("clinicOutQty").value = "";
         $("clinicOutNote").value = "";
@@ -3468,13 +3496,10 @@
             body: { quantity: nextQty, updated_at: new Date().toISOString() }
           });
         } else {
-          const item = getUniqueCatalogItems().find((x) => String(x.id) === String(id));
+          const item = findCatalogGroup(id);
           if (!item) return;
           const nextStock = Number(item.stock || 0) + qty;
-          await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, {
-            method: "PATCH",
-            body: { stock: nextStock, updated_at: new Date().toISOString() }
-          });
+          await setCatalogGroupField(item, "stock", nextStock);
         }
 
         await recordMovement("Приход на склад", qty, note || `Приход ${formatCount(qty)} шт`);
@@ -3512,10 +3537,7 @@
         }
 
         if (outStep) {
-          await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(outStep.id)}`, {
-            method: "PATCH",
-            body: { stock: outStep.afterQty, updated_at: new Date().toISOString() }
-          });
+          await setCatalogGroupField(outStep.id, "stock", outStep.afterQty);
         }
 
         const herbsSummary = herbSteps.map((h) => `${h.name} −${h.needQty.toFixed(2)} ${h.unit}`).join(", ");
@@ -3555,7 +3577,7 @@
         const dest = $("shipDestination").value;
         const qty = parsePositiveQty($("shipQty").value);
         const note = $("shipNote").value.trim();
-        const item = getUniqueCatalogItems().find((c) => String(c.id) === String(id));
+        const item = findCatalogGroup(id);
         if (!item || !qty) return;
 
         const curStock = Number(item.stock || 0);
@@ -3567,10 +3589,10 @@
         const nextStock = curStock - qty;
         const nextClinic = dest === "clinic" ? Number(item.clinic_stock || 0) + qty : Number(item.clinic_stock || 0);
 
-        await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, {
-          method: "PATCH",
-          body: { stock: nextStock, clinic_stock: nextClinic, updated_at: new Date().toISOString() }
-        });
+        await setCatalogGroupField(item, "stock", nextStock);
+        if (dest === "clinic") {
+          await setCatalogGroupField(item, "clinic_stock", nextClinic);
+        }
 
         await recordMovement(
           dest === "clinic" ? "Отгрузка в клинику" : "Отгрузка со склада",
