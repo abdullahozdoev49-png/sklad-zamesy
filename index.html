@@ -365,12 +365,12 @@
 </head>
 <body>
   <div class="container">
-    <!-- ПУБЛИЧНАЯ ВИТРИНА / ОФОРМЛЕНИЕ ЗАКАЗА (?shop=1) -->
+    <!-- ПРИЁМ И ОФОРМЛЕНИЕ ЗАКАЗОВ -->
     <div id="shopScreen" class="hidden">
       <div class="card">
         <div class="between">
           <div>
-            <h1 id="shopProgramTitle" style="margin-bottom:6px;">Склад — каталог и оформление заказа</h1>
+            <h1 id="shopProgramTitle" style="margin-bottom:6px;">Склад — оформление заказа</h1>
             <div id="shopProgramDesc" class="muted" style="font-size:14px; line-height:1.5;"></div>
           </div>
           <a id="shopWhatsAppMainBtn" href="#" target="_blank" rel="noopener" class="btn-link wa-btn sm">Написать в WhatsApp</a>
@@ -380,37 +380,41 @@
       <div id="shopAlert" class="alert hidden"></div>
 
       <div class="card">
-        <h2>Продукты</h2>
-        <div class="muted" style="margin-bottom:6px;">Укажите нужное количество штук и нажмите «В корзину» — экран останется на месте, а внизу появится кнопка перехода в корзину.</div>
-        <div id="shopCatalogWrap" class="shop-grid">Загрузка каталога...</div>
+        <h2>Позиции к заказу</h2>
+        <div class="muted" style="margin-bottom:6px;">Выберите нужное количество и нажмите «В корзину».</div>
+        <div id="shopCatalogWrap" class="shop-grid">Загрузка позиций...</div>
       </div>
 
       <div id="shopCartCard" class="card" style="scroll-margin-top: 20px;">
         <div class="between">
-          <h2 style="margin:0;">Корзина и оформление заказа</h2>
+          <h2 style="margin:0;">Корзина и заказ</h2>
           <span id="shopCartBadge" class="badge">0 шт</span>
         </div>
-        <div id="shopCartWrap" class="muted" style="margin-top:10px;">Корзина пока пуста — нажмите «В корзину» на любом продукте выше.</div>
+        <div id="shopCartWrap" class="muted" style="margin-top:10px;">Корзина пока пуста — добавьте позиции выше.</div>
 
         <form id="shopOrderForm" style="margin-top:14px;">
           <div class="grid-2">
             <div>
-              <label for="shopClientName">Имя и фамилия</label>
+              <label for="shopClientName">Имя клиента или заказчика</label>
               <input id="shopClientName" type="text" placeholder="Например: Анна Смирнова" required />
             </div>
             <div>
-              <label for="shopClientPhone">Телефон / WhatsApp</label>
-              <input id="shopClientPhone" type="tel" placeholder="+20 100 000 0000" required />
+              <label for="shopOrderSource">Источник заказа</label>
+              <select id="shopOrderSource">
+                <option value="WhatsApp">WhatsApp</option>
+                <option value="Клиника">Клиника</option>
+                <option value="Прямой заказ">Прямой заказ</option>
+              </select>
             </div>
           </div>
 
           <div class="grid-2">
             <div>
-              <label for="shopClientEmail">Электронная почта (Email)</label>
-              <input id="shopClientEmail" type="email" placeholder="name@example.com" />
+              <label for="shopClientPhone">Телефон / WhatsApp</label>
+              <input id="shopClientPhone" type="tel" placeholder="+20 100 000 0000" />
             </div>
             <div>
-              <label for="shopPaymentMethod">Способ оплаты / получения</label>
+              <label for="shopPaymentMethod">Способ оплаты</label>
               <select id="shopPaymentMethod">
                 <option value="Оплата при получении">Оплата при получении</option>
                 <option value="Перевод / карта">Перевод / карта</option>
@@ -419,15 +423,23 @@
             </div>
           </div>
 
-          <label for="shopClientAddress">Город / район и точный адрес доставки</label>
-          <input id="shopClientAddress" type="text" placeholder="Например: Мадинати / Каир, корпус..." required />
+          <div class="grid-2">
+            <div>
+              <label for="shopClientAddress">Адрес доставки</label>
+              <input id="shopClientAddress" type="text" placeholder="Город, район, адрес" />
+            </div>
+            <div>
+              <label for="shopClientEmail">Email</label>
+              <input id="shopClientEmail" type="email" placeholder="name@example.com" />
+            </div>
+          </div>
 
           <label for="shopClientNote">Комментарий к заказу</label>
-          <input id="shopClientNote" type="text" placeholder="Пожелания по доставке, времени или опту" />
+          <input id="shopClientNote" type="text" placeholder="Детали доставки, время или примечание" />
 
           <div class="row" style="margin-top:14px;">
             <button id="submitShopOrderBtn" type="submit" style="flex:1;">Оформить заказ</button>
-            <button id="sendOrderWaBtn" type="button" class="wa-btn">Отправить заказ в WhatsApp</button>
+            <button id="sendOrderWaBtn" type="button" class="wa-btn">Отправить в WhatsApp</button>
           </div>
         </form>
       </div>
@@ -435,7 +447,7 @@
       <div id="floatingCartBar" class="floating-cart-bar hidden" role="button" tabindex="0" aria-label="Открыть корзину и оформление заказа">
         <div>
           <b id="floatingCartSummary">В корзине: 0 шт</b>
-          <div id="floatingCartTotal" class="muted" style="color:#D5D2CC;">Нажмите, чтобы перейти в корзину</div>
+          <div id="floatingCartTotal" class="muted" style="color:#D5D2CC;">Нажмите, чтобы перейти к оформлению</div>
         </div>
         <button type="button" id="goToCartBtn" class="sm">В корзину ↓</button>
       </div>
@@ -446,7 +458,7 @@
       <div class="between">
         <div>
           <h1>Склад</h1>
-          <div class="muted">Вход в систему учёта</div>
+          <div class="muted">Вход в рабочий кабинет</div>
         </div>
         <div class="status-pill">
           <span id="netDot" class="dot"></span>
@@ -463,12 +475,10 @@
 
         <div class="row" style="margin-top: 14px;">
           <button id="loginBtn" type="submit" style="flex:1;">Войти</button>
-          <button id="diagBtn" type="button">Проверить связь</button>
         </div>
       </form>
 
       <div id="loginAlert" class="alert hidden"></div>
-      <div id="diagResult" class="alert info hidden"></div>
     </div>
 
     <!-- РАБОЧИЙ ЭКРАН -->
@@ -479,7 +489,7 @@
             <h2 id="welcomeTitle" style="margin:0 0 4px;">Склад</h2>
             <div id="userRoleInfo" class="muted"></div>
           </div>
-          <a id="openShopLinkBtn" href="?shop=1" target="_blank" rel="noopener" class="btn-link ghost-edit sm">Открыть форму заказа (?shop=1)</a>
+          <a id="openShopLinkBtn" href="?shop=1" target="_blank" rel="noopener" class="btn-link ghost-edit sm">Форма заказа</a>
         </div>
       </div>
 
@@ -490,7 +500,7 @@
         <button class="tab" data-tab="packaging">Тара и упаковка</button>
         <button class="tab" data-tab="clinic">Клиника и заказы</button>
         <button class="tab" data-tab="clients">Клиенты</button>
-        <button class="tab" data-tab="storefront">Витрина</button>
+        <button class="tab" data-tab="storefront">Форма заказа</button>
         <button class="tab" data-tab="income">Приход</button>
         <button class="tab" data-tab="batch">Замес</button>
         <button class="tab" data-tab="shipment">Отгрузка</button>
@@ -504,7 +514,7 @@
         <div class="between">
           <div>
             <h2>Склад — категории, остатки и заказы</h2>
-            <div class="muted">Нажмите на тёмную плашку штук, чтобы быстро изменить количество, или «Редактировать позицию» для правки самой позиции.</div>
+            <div class="muted">Нажмите на количество штук, чтобы быстро изменить остаток, или «Редактировать позицию» для правки карточки.</div>
           </div>
           <button type="button" id="quickAddStockItemBtn" class="sm">+ Добавить позицию</button>
         </div>
@@ -522,11 +532,11 @@
                 <select id="qStockCat"></select>
               </div>
               <div>
-                <label for="qStockQty">Остаток (шт)</label>
+                <label for="qStockQty">Остаток</label>
                 <input id="qStockQty" type="number" step="1" min="0" value="0" />
               </div>
               <div>
-                <label for="qStockMin">Мин. порог (шт)</label>
+                <label for="qStockMin">Мин. порог</label>
                 <input id="qStockMin" type="number" step="1" min="0" value="0" />
               </div>
             </div>
@@ -538,7 +548,7 @@
         </div>
 
         <div id="stockOrdersBlock" class="subcard">
-          <h3>Заказы от клиники и с витрины (статус сборки)</h3>
+          <h3>Заказы на сборку</h3>
           <div class="muted">Новые заказы не списывают остаток до подтверждения. Переводите статус: «Собирается» → «Собран».</div>
           <div id="stockOrdersWrap" class="muted" style="margin-top:8px;">Загрузка заказов...</div>
         </div>
@@ -587,11 +597,11 @@
         </div>
 
         <div id="quickAddPackBox" class="subcard hidden">
-          <h3>Новая позиция тары / упаковки</h3>
+          <h3>Новая позиция тары и упаковки</h3>
           <form id="quickAddPackForm">
             <div class="grid-2">
               <div>
-                <label for="qPackName">Название тары / упаковки</label>
+                <label for="qPackName">Название позиции</label>
                 <input id="qPackName" type="text" placeholder="Например: Флакон 50 мл" required />
               </div>
               <div>
@@ -599,16 +609,16 @@
                 <select id="qPackSub"></select>
               </div>
               <div>
-                <label for="qPackQty">Остаток (шт)</label>
+                <label for="qPackQty">Остаток</label>
                 <input id="qPackQty" type="number" step="1" min="0" value="0" />
               </div>
               <div>
-                <label for="qPackMin">Мин. порог (шт)</label>
+                <label for="qPackMin">Мин. порог</label>
                 <input id="qPackMin" type="number" step="1" min="0" value="0" />
               </div>
             </div>
             <div class="row" style="margin-top:12px;">
-              <button type="submit" class="sm">Добавить в тару/упаковку</button>
+              <button type="submit" class="sm">Добавить в тару и упаковку</button>
               <button type="button" id="cancelQuickAddPackBtn" class="sm ghost-edit">Закрыть</button>
             </div>
           </form>
@@ -619,34 +629,34 @@
 
         <div class="grid-2" style="margin-top:14px;">
           <div class="subcard">
-            <h3>Поступление тары / упаковки (шт)</h3>
+            <h3>Поступление тары и упаковки</h3>
             <form id="packIncomeForm">
-              <label for="packInItem">Позиция тары/упаковки</label>
+              <label for="packInItem">Позиция</label>
               <select id="packInItem" required></select>
 
-              <label for="packInQty">Добавить количество (шт)</label>
+              <label for="packInQty">Добавить количество</label>
               <input id="packInQty" type="number" step="1" min="1" required />
 
-              <label for="packInNote">Откуда поступило / комментарий</label>
-              <input id="packInNote" type="text" placeholder="Поставщик / партия" />
+              <label for="packInNote">Комментарий</label>
+              <input id="packInNote" type="text" placeholder="Поставщик или партия" />
 
-              <button type="submit" style="margin-top:12px; width:100%;">Добавить тару/упаковку</button>
+              <button type="submit" style="margin-top:12px; width:100%;">Добавить тару и упаковку</button>
             </form>
           </div>
 
           <div class="subcard">
-            <h3>Выдача / расход тары / упаковки (шт)</h3>
+            <h3>Выдача и расход тары и упаковки</h3>
             <form id="packOutForm">
-              <label for="packOutItem">Позиция тары/упаковки</label>
+              <label for="packOutItem">Позиция</label>
               <select id="packOutItem" required></select>
 
-              <label for="packOutQty">Списать / выдать (шт)</label>
+              <label for="packOutQty">Списать или выдать</label>
               <input id="packOutQty" type="number" step="1" min="1" required />
 
-              <label for="packOutNote">Куда выдано / причина</label>
-              <input id="packOutNote" type="text" placeholder="На фасовку / на склад / в клинику" />
+              <label for="packOutNote">Куда выдано или причина</label>
+              <input id="packOutNote" type="text" placeholder="На фасовку, склад или в клинику" />
 
-              <button type="submit" style="margin-top:12px; width:100%;">Списать/выдать тару</button>
+              <button type="submit" style="margin-top:12px; width:100%;">Списать или выдать</button>
             </form>
           </div>
         </div>
@@ -654,11 +664,11 @@
 
       <!-- КЛИНИКА -->
       <div id="tab-clinic" class="card hidden">
-        <h2>Клиника — остатки, сверка и заказы (в штуках)</h2>
-        <div class="muted">Здесь работник клиники видит, что сейчас есть в клинике, сверяет остатки, фиксирует приход/расход и отправляет заказы на склад.</div>
+        <h2>Клиника — остатки, сверка и заказы</h2>
+        <div class="muted">Остатки в клинике, быстрая сверка, приход/расход и отправка заказов на склад.</div>
 
         <div class="between" style="margin-top:14px; margin-bottom:6px;">
-          <h3 style="margin:0;">Сейчас в клинике (сверка остатков, шт)</h3>
+          <h3 style="margin:0;">Сейчас в клинике</h3>
           <button type="button" id="toggleClinicEditBtn" class="sm ghost-edit">Редактировать / Сверить</button>
         </div>
         <div id="clinicTableWrap" class="table-wrap muted">Загрузка...</div>
@@ -671,7 +681,7 @@
               <select id="orderItemSelect"></select>
             </div>
             <div>
-              <label for="orderQtyInput">Количество (шт)</label>
+              <label for="orderQtyInput">Количество</label>
               <input id="orderQtyInput" type="number" step="1" min="1" placeholder="Например: 5" />
             </div>
           </div>
@@ -683,7 +693,7 @@
           <div id="orderDraftList"></div>
 
           <form id="clinicOrderForm" style="margin-top:10px;">
-            <label for="orderNoteInput">Комментарий / источник заказа (например: заявка клиники / кабинет)</label>
+            <label for="orderNoteInput">Комментарий или кабинет</label>
             <input id="orderNoteInput" type="text" placeholder="Комментарий к заказу" />
 
             <button type="submit" style="margin-top:12px;">Отправить заказ на склад</button>
@@ -694,61 +704,61 @@
 
         <div class="grid-2">
           <div class="subcard">
-            <h3>Поступление в клинику (шт)</h3>
+            <h3>Поступление в клинику</h3>
             <form id="clinicIncomeForm">
               <label for="clinicInItem">Позиция</label>
               <select id="clinicInItem" required></select>
 
-              <label for="clinicInQty">Добавить количество (шт)</label>
+              <label for="clinicInQty">Добавить количество</label>
               <input id="clinicInQty" type="number" step="1" min="1" required />
 
               <label for="clinicInNote">Комментарий</label>
-              <input id="clinicInNote" type="text" placeholder="Откуда поступило / примечание" />
+              <input id="clinicInNote" type="text" placeholder="Откуда поступило или примечание" />
 
-              <button type="submit" style="margin-top:12px; width:100%;">Добавить в клинику (шт)</button>
+              <button type="submit" style="margin-top:12px; width:100%;">Добавить в клинику</button>
             </form>
           </div>
 
           <div class="subcard">
-            <h3>Сверка: установить точный остаток в клинике (шт)</h3>
+            <h3>Сверка остатка в клинике</h3>
             <form id="clinicSetForm">
               <label for="clinicSetItem">Позиция</label>
               <select id="clinicSetItem" required></select>
 
-              <label for="clinicSetQty">Фактически в клинике сейчас (шт)</label>
+              <label for="clinicSetQty">Фактически сейчас в клинике</label>
               <input id="clinicSetQty" type="number" step="1" min="0" required />
 
               <label for="clinicSetNote">Комментарий</label>
-              <input id="clinicSetNote" type="text" placeholder="Сверка / корректировка остатка" />
+              <input id="clinicSetNote" type="text" placeholder="Сверка или корректировка" />
 
-              <button type="submit" style="margin-top:12px; width:100%;">Сохранить сверку (шт)</button>
+              <button type="submit" style="margin-top:12px; width:100%;">Сохранить сверку</button>
             </form>
           </div>
         </div>
 
         <div class="subcard">
-          <h3>Расход / выдача в клинике (шт)</h3>
+          <h3>Расход и выдача в клинике</h3>
           <form id="clinicOutForm">
             <label for="clinicOutItem">Позиция в клинике</label>
             <select id="clinicOutItem" required></select>
 
-            <label for="clinicOutQty">Списать количество (шт)</label>
+            <label for="clinicOutQty">Списать количество</label>
             <input id="clinicOutQty" type="number" step="1" min="1" required />
 
-            <label for="clinicOutNote">Комментарий / причина</label>
-            <input id="clinicOutNote" type="text" placeholder="Выдача / списание в клинике" />
+            <label for="clinicOutNote">Комментарий или причина</label>
+            <input id="clinicOutNote" type="text" placeholder="Выдача или списание в клинике" />
 
-            <button type="submit" style="margin-top:12px; width:100%;">Списать из клиники (шт)</button>
+            <button type="submit" style="margin-top:12px; width:100%;">Списать из клиники</button>
           </form>
         </div>
       </div>
 
-      <!-- КЛИЕНТЫ (ДЛЯ ВЛАДЕЛЬЦА) -->
+      <!-- КЛИЕНТЫ -->
       <div id="tab-clients" class="card hidden">
         <div class="between">
           <div>
             <h2>Клиентская база</h2>
-            <div class="muted">Клиенты добавляются автоматически при оформлении заказа, также можно добавить карточку вручную.</div>
+            <div class="muted">Клиенты добавляются автоматически при оформлении заказа или вручную.</div>
           </div>
           <button type="button" id="toggleAddClientBtn" class="sm">+ Добавить клиента</button>
         </div>
@@ -758,7 +768,7 @@
           <form id="addClientForm">
             <div class="grid-2">
               <div>
-                <label for="newClientName">Имя и фамилия</label>
+                <label for="newClientName">Имя клиента</label>
                 <input id="newClientName" type="text" placeholder="Имя клиента" required />
               </div>
               <div>
@@ -766,16 +776,16 @@
                 <input id="newClientPhone" type="text" placeholder="+20..." />
               </div>
               <div>
-                <label for="newClientEmail">Электронная почта (Email)</label>
+                <label for="newClientEmail">Email</label>
                 <input id="newClientEmail" type="email" placeholder="name@example.com" />
               </div>
               <div>
-                <label for="newClientAddress">Город / адрес</label>
+                <label for="newClientAddress">Адрес</label>
                 <input id="newClientAddress" type="text" placeholder="Город, адрес доставки" />
               </div>
             </div>
-            <label for="newClientNote">Заметка / что заказывает</label>
-            <input id="newClientNote" type="text" placeholder="Комментарий или выбранная программа" />
+            <label for="newClientNote">Заметка</label>
+            <input id="newClientNote" type="text" placeholder="Комментарий или выбранная позиция" />
             <div class="row" style="margin-top:12px;">
               <button type="submit" class="sm">Сохранить клиента</button>
               <button type="button" id="cancelAddClientBtn" class="sm ghost-edit">Закрыть</button>
@@ -784,19 +794,19 @@
         </div>
 
         <div style="margin-top:14px;">
-          <label for="clientSearchInput">Поиск по имени, телефону, почте, адресу или товару</label>
-          <input id="clientSearchInput" type="search" placeholder="Введите имя, цифры телефона, почту или название позиции..." />
+          <label for="clientSearchInput">Поиск клиента</label>
+          <input id="clientSearchInput" type="search" placeholder="Имя, телефон, email, адрес или позиция..." />
         </div>
 
         <div id="clientsListWrap" class="table-wrap muted" style="margin-top:12px;">Загрузка клиентов...</div>
       </div>
 
-      <!-- НАСТРОЙКИ ВИТРИНЫ / ОФОРМЛЕНИЯ ЗАКАЗА (ДЛЯ ВЛАДЕЛЬЦА) -->
+      <!-- НАСТРОЙКИ ФОРМЫ ЗАКАЗА -->
       <div id="tab-storefront" class="card hidden">
         <div class="between">
           <div>
-            <h2>Настройка списка позиций и оформления заказа (?shop=1)</h2>
-            <div class="muted">Настройте заголовок, WhatsApp, цены, описания и какие позиции показывать при оформлении заказа.</div>
+            <h2>Настройка формы заказа</h2>
+            <div class="muted">Заголовок, WhatsApp, цены, описания и какие позиции показывать при оформлении заказа.</div>
           </div>
           <a href="?shop=1" target="_blank" rel="noopener" class="btn-link sm">Открыть форму заказа</a>
         </div>
@@ -806,7 +816,7 @@
           <div class="grid-2">
             <div>
               <label for="shopTitleInput">Название раздела заказов</label>
-              <input id="shopTitleInput" type="text" placeholder="Например: Склад — каталог и оформление заказа" />
+              <input id="shopTitleInput" type="text" placeholder="Например: Склад — оформление заказа" />
             </div>
             <div>
               <label for="shopWaInput">Номер WhatsApp для отправки заказа</label>
@@ -814,14 +824,14 @@
             </div>
           </div>
 
-          <label for="shopDescInput">Краткое описание / подсказка</label>
-          <textarea id="shopDescInput" placeholder="Подсказка для сотрудников или клиентов..."></textarea>
+          <label for="shopDescInput">Подсказка на экране заказа</label>
+          <textarea id="shopDescInput" placeholder="Подсказка для сотрудников..."></textarea>
 
           <button type="submit" style="margin-top:12px;">Сохранить настройки</button>
         </form>
 
         <div class="subcard" style="margin-top:16px;">
-          <h3>Позиции для оформления заказа (название, цена, описание, показ)</h3>
+          <h3>Позиции в форме заказа</h3>
           <div id="shopAdminProductsWrap" class="muted">Загрузка позиций...</div>
         </div>
       </div>
@@ -833,19 +843,19 @@
           <div id="incomeTargetWrap">
             <label for="incomeTargetType">Куда добавляем приход</label>
             <select id="incomeTargetType">
-              <option value="catalog">Позиция (шт)</option>
-              <option value="raw">Ингредиент / сырьё / травы</option>
+              <option value="catalog">Позиция</option>
+              <option value="raw">Сырьё, ингредиенты и травы</option>
             </select>
           </div>
 
           <label for="incomeItem">Позиция</label>
           <select id="incomeItem" required></select>
 
-          <label for="incomeQty">Количество (шт)</label>
+          <label for="incomeQty">Количество</label>
           <input id="incomeQty" type="number" step="1" min="1" required />
 
-          <label for="incomeNote">Комментарий / откуда пришло</label>
-          <input id="incomeNote" type="text" placeholder="Поставщик / партия / откуда пришло" />
+          <label for="incomeNote">Комментарий</label>
+          <input id="incomeNote" type="text" placeholder="Поставщик, партия или откуда пришло" />
 
           <button type="submit" style="margin-top:14px; width:100%;">Провести приход</button>
         </form>
@@ -853,8 +863,8 @@
 
       <!-- ЗАМЕС -->
       <div id="tab-batch" class="card hidden">
-        <h2>Замес — проверка трав, списание и выход продукта</h2>
-        <div class="muted">Единая цепочка: сначала проверяем остаток трав/сырья, затем проводим замес и фиксируем, какие травы ушли и какой продукт прибавился.</div>
+        <h2>Замес — проверка сырья, списание и выход</h2>
+        <div class="muted">Система проверяет остаток сырья по рецепту, списывает его и пополняет выбранную позицию на складе.</div>
 
         <form id="batchForm">
           <div class="grid-2">
@@ -868,50 +878,50 @@
             </div>
           </div>
 
-          <label for="batchOutputCatalog">3. Какой продукт пополнить на складе (шт)</label>
+          <label for="batchOutputCatalog">3. Какую позицию пополнить на складе</label>
           <select id="batchOutputCatalog"></select>
 
-          <div id="recipePreviewBox" class="subcard muted">Выберите рецепт, чтобы увидеть цепочку трав и выхода продукта.</div>
+          <div id="recipePreviewBox" class="subcard muted">Выберите рецепт, чтобы увидеть расчёт списания и выхода.</div>
 
           <label for="batchNote">Комментарий к замесу</label>
-          <input id="batchNote" type="text" placeholder="Смена / партия / примечание" />
+          <input id="batchNote" type="text" placeholder="Смена, партия или примечание" />
 
-          <button id="runBatchBtn" type="submit" style="margin-top:14px; width:100%;">Провести замес по цепочке</button>
+          <button id="runBatchBtn" type="submit" style="margin-top:14px; width:100%;">Провести замес</button>
         </form>
 
         <div id="lastBatchChainBox" class="subcard hidden">
-          <h3>Последний проведённый замес: что ушло и что появилось</h3>
+          <h3>Последний проведённый замес</h3>
           <div id="lastBatchChainContent"></div>
         </div>
       </div>
 
       <!-- ОТГРУЗКА СО СКЛАДА -->
       <div id="tab-shipment" class="card hidden">
-        <h2>Отгрузка со склада (в штуках)</h2>
+        <h2>Отгрузка со склада</h2>
         <form id="shipmentForm">
           <label for="shipItem">Позиция на складе</label>
           <select id="shipItem" required></select>
 
           <label for="shipDestination">Куда отгружено</label>
           <select id="shipDestination">
-            <option value="clinic">В клинику (автоматически добавится в остаток клиники)</option>
-            <option value="external">Внешняя отгрузка / списание со склада</option>
+            <option value="clinic">В клинику (добавится в остаток клиники)</option>
+            <option value="external">Внешняя отгрузка или списание</option>
           </select>
 
-          <label for="shipQty">Количество (шт)</label>
+          <label for="shipQty">Количество</label>
           <input id="shipQty" type="number" step="1" min="1" required />
 
-          <label for="shipNote">Куда именно / получатель / комментарий</label>
-          <input id="shipNote" type="text" placeholder="Например: в клинику / заказ / клиент" />
+          <label for="shipNote">Комментарий</label>
+          <input id="shipNote" type="text" placeholder="Получатель, заказ или примечание" />
 
-          <button type="submit" style="margin-top:14px; width:100%;">Провести отгрузку (шт)</button>
+          <button type="submit" style="margin-top:14px; width:100%;">Провести отгрузку</button>
         </form>
       </div>
 
       <!-- КАТЕГОРИИ, ПОДКАТЕГОРИИ, ПОЗИЦИИ И РЕЦЕПТЫ -->
       <div id="tab-builder" class="card hidden">
         <h2>Категории, подкатегории и позиции</h2>
-        <div class="muted">Создавайте подкатегории, добавляйте новые позиции прямо из интерфейса и настраивайте рецепты.</div>
+        <div class="muted">Создавайте подкатегории, добавляйте новые позиции и настраивайте рецепты.</div>
 
         <div class="grid-2">
           <div class="subcard">
@@ -924,7 +934,7 @@
               <select id="subcatParent" required></select>
 
               <label for="subcatName">Название подкатегории</label>
-              <input id="subcatName" type="text" placeholder="Например: Флаконы 50 мл / Ромашка" required />
+              <input id="subcatName" type="text" placeholder="Например: Флаконы 50 мл" required />
 
               <button type="submit" style="margin-top:12px; width:100%;">Добавить подкатегорию</button>
             </form>
@@ -932,10 +942,10 @@
           </div>
 
           <div class="subcard">
-            <h3>2. Новая позиция (шт)</h3>
+            <h3>2. Новая позиция</h3>
             <form id="newCatalogForm">
               <label for="catName">Название позиции</label>
-              <input id="catName" type="text" placeholder="Например: Флакон 50 мл / Сбор трав" required />
+              <input id="catName" type="text" placeholder="Например: Флакон 50 мл" required />
 
               <div class="row">
                 <div style="flex:1;">
@@ -950,11 +960,11 @@
 
               <div class="row">
                 <div style="flex:1;">
-                  <label for="catStock">Нач. остаток (шт)</label>
+                  <label for="catStock">Нач. остаток</label>
                   <input id="catStock" type="number" step="1" min="0" value="0" />
                 </div>
                 <div style="flex:1;">
-                  <label for="catMin">Мин. порог (шт)</label>
+                  <label for="catMin">Мин. порог</label>
                   <input id="catMin" type="number" step="1" min="0" value="0" />
                 </div>
               </div>
@@ -966,10 +976,10 @@
 
         <div class="grid-2">
           <div class="subcard">
-            <h3>3. Новый ингредиент / сырьё / травы</h3>
+            <h3>3. Новое сырьё / травы</h3>
             <form id="newRawForm">
-              <label for="rawName">Название ингредиента или травы</label>
-              <input id="rawName" type="text" placeholder="Например: Ромашка / Мята / Мёд" required />
+              <label for="rawName">Название</label>
+              <input id="rawName" type="text" placeholder="Например: Ромашка или Мята" required />
 
               <div class="row">
                 <div style="flex:1;">
@@ -986,10 +996,10 @@
                 </div>
               </div>
 
-              <label for="rawMin">Мин. порог остатка</label>
+              <label for="rawMin">Мин. порог</label>
               <input id="rawMin" type="number" step="0.01" min="0" value="0" />
 
-              <button type="submit" style="margin-top:12px; width:100%;">Добавить ингредиент</button>
+              <button type="submit" style="margin-top:12px; width:100%;">Добавить сырьё</button>
             </form>
           </div>
 
@@ -1005,7 +1015,7 @@
               <label for="riRecipe">Рецепт</label>
               <select id="riRecipe" required></select>
 
-              <label for="riIngredient">Ингредиент / трава</label>
+              <label for="riIngredient">Сырьё или травы</label>
               <select id="riIngredient" required></select>
 
               <div class="row">
@@ -1033,8 +1043,8 @@
 
       <!-- ДВИЖЕНИЕ И ИСТОРИЯ -->
       <div id="tab-history" class="card hidden">
-        <h2>Движение позиций: когда, кому и сколько</h2>
-        <div class="muted">История приходов, замесов, отгрузок, сборок заказов и движения тары/упаковки.</div>
+        <h2>Движение позиций и история</h2>
+        <div class="muted">Приходы, замесы, отгрузки, сборки заказов и движение тары и упаковки.</div>
         <div id="historyWrap" class="table-wrap muted" style="margin-top:10px;">Нет данных</div>
       </div>
 
@@ -1075,8 +1085,8 @@
     ];
 
     const DEFAULT_SHOP_CFG = {
-      title: "Склад — каталог и оформление заказа",
-      description: "Выберите позиции, укажите количество штук, добавьте в корзину и заполните данные заказа.",
+      title: "Склад — оформление заказа",
+      description: "Выберите позиции, укажите количество штук, добавьте в корзину и оформите заказ.",
       whatsapp: ""
     };
 
@@ -1169,11 +1179,11 @@
       try { data = rawText ? JSON.parse(rawText) : null; } catch (_) { data = rawText; }
 
       if (!resp.ok) {
-        setNetStatus("warn", "БД " + resp.status);
+        setNetStatus("warn", "ошибка связи");
         const detail = (data && (data.message || data.details || data.hint))
           ? [data.message, data.details, data.hint].filter(Boolean).join(" | ")
-          : (typeof data === "string" ? data.slice(0, 250) : "Ошибка ответа БД");
-        throw new Error(`HTTP ${resp.status}: ${detail}`);
+          : "Не удалось выполнить запрос к базе";
+        throw new Error(detail);
       }
 
       setNetStatus("ok", "онлайн");
@@ -1205,8 +1215,8 @@
             created_at: entry.created_at
           }
         });
-      } catch (err) {
-        showAlert("appAlert", "info", "Операция учтена, но запись в журнал БД не прошла: " + (err.message || err));
+      } catch (_) {
+        showAlert("appAlert", "info", "Операция проведена, но запись в журнал истории не сохранилась.");
       }
     }
 
@@ -1416,7 +1426,7 @@
       $("shopProgramDesc").textContent = cfg.description || DEFAULT_SHOP_CFG.description;
       $("shopWhatsAppMainBtn").href = buildWhatsAppUrl(
         cfg.whatsapp,
-        `Здравствуйте! Хочу оформить заказ (${cfg.title || "Склад"}).`
+        `Здравствуйте! Заказ (${cfg.title || "Склад"}).`
       );
 
       const items = getUniqueCatalogItems().filter((it) => {
@@ -1426,7 +1436,7 @@
 
       const catWrap = $("shopCatalogWrap");
       if (!items.length) {
-        catWrap.innerHTML = '<div class="muted">Позиции для оформления заказа пока не добавлены.</div>';
+        catWrap.innerHTML = '<div class="muted">Позиции для заказа пока не добавлены.</div>';
       } else {
         catWrap.innerHTML = items.map((it) => {
           const meta = getShopProductMeta(it.id);
@@ -1508,8 +1518,8 @@
           bar.classList.remove("hidden");
           $("floatingCartSummary").textContent = `В корзине: ${formatCount(totalQty)} шт`;
           $("floatingCartTotal").textContent = totalSum > 0
-            ? `Сумма: ${formatCount(totalSum)} — нажмите, чтобы открыть корзину`
-            : "Нажмите, чтобы перейти к корзине и оформлению заказа";
+            ? `Сумма: ${formatCount(totalSum)} — перейти к оформлению`
+            : "Перейти к оформлению заказа";
         } else {
           bar.classList.add("hidden");
         }
@@ -1557,14 +1567,14 @@
       }
       saveJson(LOCAL_CART_KEY, cartItems);
       renderShopfront();
-      showAlert("shopAlert", "ok", `Добавлено в корзину: ${item.product_name} (${formatCount(qtyToAdd)} шт). Нажмите плавающее окошко внизу, когда захотите перейти в корзину.`);
+      showAlert("shopAlert", "ok", `Добавлено: ${item.product_name} — ${formatCount(qtyToAdd)} шт.`);
     }
 
     function renderShopCart() {
       updateCartIndicators();
       const box = $("shopCartWrap");
       if (!cartItems.length) {
-        box.innerHTML = '<div class="muted">Корзина пока пуста — нажмите «В корзину» на любой позиции выше.</div>';
+        box.innerHTML = '<div class="muted">Корзина пока пуста — добавьте позиции выше.</div>';
         return;
       }
 
@@ -1629,21 +1639,23 @@
 
     function composeShopOrderText() {
       const name = $("shopClientName").value.trim() || "Не указано";
-      const phone = $("shopClientPhone").value.trim() || "Не указан";
+      const source = $("shopOrderSource").value;
+      const phone = $("shopClientPhone").value.trim();
       const email = $("shopClientEmail").value.trim();
-      const address = $("shopClientAddress").value.trim() || "Не указан";
+      const address = $("shopClientAddress").value.trim();
       const payment = $("shopPaymentMethod").value;
       const note = $("shopClientNote").value.trim();
       const lines = cartItems.map((c) => `• ${c.name} — ${formatCount(c.qty)} шт`).join("\n");
       const total = cartItems.reduce((s, c) => s + Number(c.price || 0) * Number(c.qty || 1), 0);
 
       return [
-        "Новый заказ:",
+        "Заказ:",
         `Клиент: ${name}`,
-        `Телефон/WhatsApp: ${phone}`,
+        `Источник: ${source}`,
+        phone ? `Телефон/WhatsApp: ${phone}` : "",
         email ? `Email: ${email}` : "",
-        `Адрес: ${address}`,
-        `Оплата/получение: ${payment}`,
+        address ? `Адрес: ${address}` : "",
+        payment ? `Оплата: ${payment}` : "",
         lines ? "Состав:\n" + lines : "Состав: не выбран",
         total > 0 ? `Сумма: ${formatCount(total)}` : "",
         note ? `Комментарий: ${note}` : ""
@@ -1668,6 +1680,7 @@
       }
 
       const clientName = $("shopClientName").value.trim();
+      const orderSource = $("shopOrderSource").value;
       const clientPhone = $("shopClientPhone").value.trim();
       const clientEmail = $("shopClientEmail").value.trim();
       const clientAddress = $("shopClientAddress").value.trim();
@@ -1679,6 +1692,7 @@
       const summary = cartItems.map((c) => `${c.name} (${formatCount(c.qty)} шт)`).join(", ");
       const fullNote = [
         `Клиент: ${clientName}`,
+        orderSource ? `Источник: ${orderSource}` : "",
         clientPhone ? `Тел: ${clientPhone}` : "",
         clientEmail ? `Email: ${clientEmail}` : "",
         clientAddress ? `Адрес: ${clientAddress}` : "",
@@ -1695,7 +1709,7 @@
         summary,
         status: "new",
         note: fullNote,
-        created_by: "storefront",
+        created_by: "order_form",
         created_at: new Date().toISOString()
       };
 
@@ -1709,7 +1723,7 @@
         address: clientAddress,
         orderSummary: summary,
         orderAmount: totalAmount,
-        note: clientNote
+        note: [orderSource, clientNote].filter(Boolean).join(" • ")
       });
 
       try {
@@ -1722,13 +1736,13 @@
             quantity: totalQty,
             status: "new",
             note: fullNote,
-            created_by: "storefront",
+            created_by: "order_form",
             created_at: newOrder.created_at
           }
         });
       } catch (err) {
         const waFallback = buildWhatsAppUrl(shopConfig.whatsapp, composeShopOrderText());
-        showAlert("shopAlert", "info", `Заказ сохранён на устройстве, но связь с сервером прервалась (${err.message}). Вы можете отправить текст заказа в WhatsApp: ${waFallback}`);
+        showAlert("shopAlert", "info", `Заказ сохранён на устройстве, но связь с базой прервалась (${err.message}). Можно отправить заказ в WhatsApp: ${waFallback}`);
         return;
       }
 
@@ -1761,7 +1775,7 @@
             </div>
             <label class="row" style="margin:0; cursor:pointer;">
               <input type="checkbox" class="sf-visible" style="width:auto;" ${meta.visible ? "checked" : ""} />
-              <span>Показывать в списке заказа</span>
+              <span>Показывать в форме заказа</span>
             </label>
           </div>
 
@@ -1771,8 +1785,8 @@
               <input type="number" step="0.01" min="0" class="sf-price" value="${escapeHtml(String(meta.price))}" />
             </div>
             <div>
-              <label>Краткое описание / примечание</label>
-              <input type="text" class="sf-desc" placeholder="Например: курс, объём или комментарий" value="${escapeHtml(meta.description)}" />
+              <label>Краткое описание</label>
+              <input type="text" class="sf-desc" placeholder="Объём, курс или примечание" value="${escapeHtml(meta.description)}" />
             </div>
           </div>
 
@@ -1834,7 +1848,7 @@
         }
       }).catch(() => {});
 
-      showAlert("appAlert", "ok", "Настройки сохранены.");
+      showAlert("appAlert", "ok", "Настройки формы заказа сохранены.");
       renderShopfront();
     });
 
@@ -1874,7 +1888,7 @@
 
       $("addClientForm").reset();
       $("addClientBox").classList.add("hidden");
-      showAlert("appAlert", "ok", `Клиент «${name}» добавлен в базу.`);
+      showAlert("appAlert", "ok", `Клиент «${name}» добавлен.`);
       renderClients();
     });
 
@@ -1895,15 +1909,15 @@
       });
 
       if (!filtered.length) {
-        wrap.innerHTML = '<div class="muted">Клиентов по заданному запросу пока нет.</div>';
+        wrap.innerHTML = '<div class="muted">Клиентов пока нет.</div>';
         return;
       }
 
       let html = `<table><thead><tr>
         <th>Клиент</th>
-        <th>Телефон / Email</th>
+        <th>Контакты</th>
         <th>Адрес</th>
-        <th>Заказы</th>
+        <th>Заказов</th>
         <th>Последний заказ / заметка</th>
       </tr></thead><tbody>`;
 
@@ -1920,18 +1934,6 @@
       html += "</tbody></table>";
       wrap.innerHTML = html;
     }
-
-    $("diagBtn").addEventListener("click", async () => {
-      const box = $("diagResult");
-      box.classList.remove("hidden");
-      box.textContent = "Проверяю связь с базой...";
-      try {
-        await sbFetch("/rest/v1/catalog_items?select=id&limit=1");
-        box.textContent = "Связь с Supabase есть, таблица catalog_items доступна.";
-      } catch (e) {
-        box.textContent = "Ошибка проверки: " + (e.message || e);
-      }
-    });
 
     function inferRoleFromInput(login, roleHint) {
       const l = String(login || "").toLowerCase().trim();
@@ -2044,14 +2046,14 @@
       $("shopScreen").classList.add("hidden");
       $("appScreen").classList.remove("hidden");
       const group = getRoleGroup();
-      const groupLabel = group === "owner" ? "Владелец (все разделы, клиенты и витрина)"
-        : group === "clinic" ? "Клиника (остатки, сверка и заказы)"
-        : group === "packaging" ? "Тара и упаковка (остатки, приход и выдача тары)"
-        : group === "worker" ? "Работник замесов (замесы, травы и рецепты)"
-        : "Кладовщик (склад, заказы клиники/витрины, приход и отгрузки)";
+      const groupLabel = group === "owner" ? "Владелец"
+        : group === "clinic" ? "Клиника"
+        : group === "packaging" ? "Тара и упаковка"
+        : group === "worker" ? "Замесы"
+        : "Кладовщик";
       $("welcomeTitle").textContent = "Склад — " + currentUser.display_name;
-      $("userRoleInfo").textContent = `Логин: ${currentUser.login} • ${groupLabel}`;
-      $("settingsUserSummary").textContent = `Пользователь: ${currentUser.display_name} (${currentUser.login}), роль: ${groupLabel}`;
+      $("userRoleInfo").textContent = `${currentUser.login} • ${groupLabel}`;
+      $("settingsUserSummary").textContent = `${currentUser.display_name} (${currentUser.login}), роль: ${groupLabel}`;
       applyRoleTabs();
       loadAllData();
     }
@@ -2152,10 +2154,10 @@
         overrides[String(itemId)] = Object.assign({}, overrides[String(itemId)] || {}, { [field]: num });
         saveJson(LOCAL_STOCK_OVERRIDES_KEY, overrides);
         inlineQtyEditorKey = null;
-        showAlert("appAlert", "ok", `Количество обновлено в базе: ${formatCount(num)} шт.`);
+        showAlert("appAlert", "ok", `Количество обновлено: ${formatCount(num)} шт.`);
         await loadAllData();
       } catch (err) {
-        showAlert("appAlert", "err", "Не удалось сохранить количество в БД: " + (err.message || err));
+        showAlert("appAlert", "err", "Не удалось обновить количество: " + (err.message || err));
       }
     }
 
@@ -2167,7 +2169,7 @@
           <button type="button" class="sm ghost-edit cancel-quick-qty-btn">✕</button>
         </div>`;
       }
-      return `<button type="button" class="qty-pill-btn ${isLow ? "danger-pill" : ""}" data-open-qty="${escapeHtml(editorKey)}" title="Нажмите, чтобы изменить количество штук">${formatCount(currentQty)} шт</button>`;
+      return `<button type="button" class="qty-pill-btn ${isLow ? "danger-pill" : ""}" data-open-qty="${escapeHtml(editorKey)}" title="Нажмите, чтобы изменить количество">${formatCount(currentQty)} шт</button>`;
     }
 
     function bindQuickQtyEvents(containerEl) {
@@ -2267,7 +2269,7 @@
         $("qStockQty").value = "0";
         $("qStockMin").value = "0";
         $("quickAddStockBox").classList.add("hidden");
-        showAlert("appAlert", "ok", `Позиция «${product_name}» добавлена в базу.`);
+        showAlert("appAlert", "ok", `Позиция «${product_name}» добавлена.`);
         await loadAllData();
       } catch (err) {
         showAlert("appAlert", "err", "Ошибка добавления позиции: " + (err.message || err));
@@ -2293,7 +2295,7 @@
       }
 
       if (!items.length) {
-        wrap.innerHTML = '<div class="muted">В выбранной категории пока нет позиций. Нажмите «+ Добавить позицию», чтобы создать первую.</div>';
+        wrap.innerHTML = '<div class="muted">В этом разделе пока нет позиций.</div>';
         banner.classList.add("hidden");
         return;
       }
@@ -2304,10 +2306,10 @@
       let html = `<table><thead><tr>
         <th>Позиция</th>
         <th>Категория</th>
-        <th>Склад (кнопка штук)</th>
-        <th>Клиника (кнопка штук)</th>
+        <th>Склад</th>
+        <th>Клиника</th>
         <th>Порог</th>
-        ${isEditingStock ? "<th>Сохранить позицию</th>" : ""}
+        ${isEditingStock ? "<th>Сохранить</th>" : ""}
       </tr></thead><tbody>`;
 
       for (const it of items) {
@@ -2340,7 +2342,7 @@
           </tr>`;
         } else {
           html += `<tr class="${isLow ? "low-row" : ""}">
-            <td><b>${escapeHtml(it.product_name)}</b> ${isLow ? '<span class="badge danger">Достигнут порог</span>' : ""}</td>
+            <td><b>${escapeHtml(it.product_name)}</b> ${isLow ? '<span class="badge danger">Порог</span>' : ""}</td>
             <td><span class="badge">${escapeHtml(catLabel + subLabel)}</span></td>
             <td>${renderQtyButtonCell("stock-" + it.id, qty, isLow, "stock", it.id)}</td>
             <td>${renderQtyButtonCell("clinic-" + it.id, cQty, false, "clinic_stock", it.id)}</td>
@@ -2400,7 +2402,7 @@
 
       if (lowItems.length) {
         banner.classList.remove("hidden");
-        banner.textContent = "Достигнут порог по позициям: " + lowItems.join(", ");
+        banner.textContent = "Достигнут порог: " + lowItems.join(", ");
       } else {
         banner.classList.add("hidden");
       }
@@ -2443,10 +2445,10 @@
         $("qPackQty").value = "0";
         $("qPackMin").value = "0";
         $("quickAddPackBox").classList.add("hidden");
-        showAlert("appAlert", "ok", `Позиция тары/упаковки «${product_name}» добавлена.`);
+        showAlert("appAlert", "ok", `Позиция «${product_name}» добавлена.`);
         await loadAllData();
       } catch (err) {
-        showAlert("appAlert", "err", "Ошибка добавления тары/упаковки: " + (err.message || err));
+        showAlert("appAlert", "err", "Ошибка добавления: " + (err.message || err));
       }
     });
 
@@ -2457,8 +2459,7 @@
     });
 
     function getPackagingItems() {
-      const all = getUniqueCatalogItems();
-      return all.filter((it) => String(it.category_id) === "cat-tara");
+      return getUniqueCatalogItems().filter((it) => String(it.category_id) === "cat-tara");
     }
 
     function renderPackagingSection() {
@@ -2483,16 +2484,16 @@
 
       const wrap = $("packTableWrap");
       if (!items.length) {
-        wrap.innerHTML = '<div class="muted">Позиций тары и упаковки пока нет. Нажмите «+ Добавить позицию» выше, чтобы добавить флаконы, этикетки или упаковку.</div>';
+        wrap.innerHTML = '<div class="muted">Позиций тары и упаковки пока нет.</div>';
         return;
       }
 
       let html = `<table><thead><tr>
         <th>Позиция</th>
         <th>Подкатегория</th>
-        <th>В наличии (кнопка штук)</th>
+        <th>В наличии</th>
         <th>Порог</th>
-        ${isEditingPack ? "<th>Сохранить позицию</th>" : ""}
+        ${isEditingPack ? "<th>Сохранить</th>" : ""}
       </tr></thead><tbody>`;
 
       for (const it of items) {
@@ -2516,7 +2517,7 @@
           </tr>`;
         } else {
           html += `<tr class="${isLow ? "low-row" : ""}">
-            <td><b>${escapeHtml(it.product_name)}</b> ${isLow ? '<span class="badge danger">Достигнут порог</span>' : ""}</td>
+            <td><b>${escapeHtml(it.product_name)}</b> ${isLow ? '<span class="badge danger">Порог</span>' : ""}</td>
             <td><span class="badge">${escapeHtml(subName)}</span></td>
             <td>${renderQtyButtonCell("pack-" + it.id, qty, isLow, "stock", it.id)}</td>
             <td class="muted">${min > 0 ? formatCount(min) + " шт" : "—"}</td>
@@ -2546,18 +2547,18 @@
               setItemMeta(id, "cat-tara", nextSub);
               isEditingPack = false;
               $("togglePackEditBtn").textContent = "Редактировать позицию";
-              showAlert("appAlert", "ok", `Позиция тары/упаковки «${nextName}» обновлена.`);
+              showAlert("appAlert", "ok", `Позиция «${nextName}» обновлена.`);
               await loadAllData();
             } catch (err) {
-              showAlert("appAlert", "err", "Ошибка сохранения тары/упаковки: " + (err.message || err));
+              showAlert("appAlert", "err", "Ошибка сохранения: " + (err.message || err));
             }
           });
         });
       }
 
       const packOptions = getPackagingItems().map((it) => `<option value="${escapeHtml(it.id)}">${escapeHtml(it.product_name)} — ${formatCount(it.stock)} шт</option>`).join("");
-      $("packInItem").innerHTML = packOptions || '<option value="">Нет позиций тары/упаковки</option>';
-      $("packOutItem").innerHTML = packOptions || '<option value="">Нет позиций тары/упаковки</option>';
+      $("packInItem").innerHTML = packOptions || '<option value="">Нет позиций</option>';
+      $("packOutItem").innerHTML = packOptions || '<option value="">Нет позиций</option>';
     }
 
     $("packIncomeForm").addEventListener("submit", async (e) => {
@@ -2574,13 +2575,13 @@
           method: "PATCH",
           body: { stock: nextQty, updated_at: new Date().toISOString() }
         });
-        await recordMovement("Тара/упаковка: приход", qty, note || `${item.product_name} (+${qty} шт)`);
+        await recordMovement("Тара и упаковка: приход", qty, note || `${item.product_name} (+${qty} шт)`);
         $("packInQty").value = "";
         $("packInNote").value = "";
         showAlert("appAlert", "ok", `Добавлено ${formatCount(qty)} шт.`);
         await loadAllData();
       } catch (err) {
-        showAlert("appAlert", "err", "Ошибка прихода тары: " + (err.message || err));
+        showAlert("appAlert", "err", "Ошибка прихода: " + (err.message || err));
       }
     });
 
@@ -2594,7 +2595,7 @@
 
       const cur = Number(item.stock || 0);
       if (qty > cur) {
-        showAlert("appAlert", "err", `На остатке только ${formatCount(cur)} шт. Нельзя списать ${formatCount(qty)} шт.`);
+        showAlert("appAlert", "err", `На остатке только ${formatCount(cur)} шт.`);
         return;
       }
 
@@ -2604,13 +2605,13 @@
           method: "PATCH",
           body: { stock: nextQty, updated_at: new Date().toISOString() }
         });
-        await recordMovement("Тара/упаковка: расход", qty, note || `${item.product_name} (-${qty} шт)`);
+        await recordMovement("Тара и упаковка: расход", qty, note || `${item.product_name} (-${qty} шт)`);
         $("packOutQty").value = "";
         $("packOutNote").value = "";
-        showAlert("appAlert", "ok", `Списано/выдано ${formatCount(qty)} шт.`);
+        showAlert("appAlert", "ok", `Списано ${formatCount(qty)} шт.`);
         await loadAllData();
       } catch (err) {
-        showAlert("appAlert", "err", "Ошибка списания тары: " + (err.message || err));
+        showAlert("appAlert", "err", "Ошибка списания: " + (err.message || err));
       }
     });
 
@@ -2625,17 +2626,17 @@
       const banner = $("lowRawBanner");
       const raws = getUniqueRawItems();
       if (!raws.length) {
-        wrap.innerHTML = '<div class="muted">Ингредиенты и травы ещё не добавлены.</div>';
+        wrap.innerHTML = '<div class="muted">Сырьё и травы ещё не добавлены.</div>';
         banner.classList.add("hidden");
         return;
       }
 
       const lowRaws = [];
       let html = `<table><thead><tr>
-        <th>Ингредиент / травы</th>
+        <th>Сырьё / травы</th>
         <th>Остаток</th>
         <th>Порог</th>
-        ${isEditingRaw ? "<th>Сохранить позицию</th>" : ""}
+        ${isEditingRaw ? "<th>Сохранить</th>" : ""}
       </tr></thead><tbody>`;
 
       for (const r of raws) {
@@ -2653,7 +2654,7 @@
           </tr>`;
         } else {
           html += `<tr class="${isLow ? "low-row" : ""}">
-            <td><b>${escapeHtml(r.name)}</b> ${isLow ? '<span class="badge danger">Достигнут порог</span>' : ""}</td>
+            <td><b>${escapeHtml(r.name)}</b> ${isLow ? '<span class="badge danger">Порог</span>' : ""}</td>
             <td class="${isLow ? "low-qty" : ""}"><b>${q.toFixed(2)}</b> ${escapeHtml(r.unit)}</td>
             <td class="muted">${m > 0 ? m.toFixed(2) + " " + escapeHtml(r.unit) : "—"}</td>
           </tr>`;
@@ -2682,7 +2683,7 @@
               showAlert("appAlert", "ok", `Позиция «${nextName}» обновлена.`);
               await loadAllData();
             } catch (err) {
-              showAlert("appAlert", "err", "Ошибка сохранения сырья: " + (err.message || err));
+              showAlert("appAlert", "err", "Ошибка сохранения: " + (err.message || err));
             }
           });
         });
@@ -2690,7 +2691,7 @@
 
       if (lowRaws.length) {
         banner.classList.remove("hidden");
-        banner.textContent = "Достигнут порог по травам/сырью: " + lowRaws.join(", ");
+        banner.textContent = "Достигнут порог: " + lowRaws.join(", ");
       } else {
         banner.classList.add("hidden");
       }
@@ -2705,20 +2706,20 @@
     function renderClinicTable() {
       const wrap = $("clinicTableWrap");
       if (!hasClinicColumn) {
-        wrap.innerHTML = '<div class="alert info">Чтобы сохранять остаток клиники в БД, добавьте колонку clinic_stock в catalog_items.</div>';
+        wrap.innerHTML = '<div class="alert info">Для хранения остатков клиники в базе нужна колонка clinic_stock в catalog_items.</div>';
         return;
       }
       const items = getUniqueCatalogItems();
       if (!items.length) {
-        wrap.innerHTML = '<div class="muted">Позиций пока нет. Добавьте их во вкладке «Склад и категории» или «Категории и позиции».</div>';
+        wrap.innerHTML = '<div class="muted">Позиций пока нет.</div>';
         return;
       }
 
       let html = `<table><thead><tr>
         <th>Позиция</th>
-        <th>В клинике (кнопка штук)</th>
+        <th>В клинике</th>
         <th>На складе</th>
-        ${isEditingClinic ? "<th>Сверка / позиция</th>" : ""}
+        ${isEditingClinic ? "<th>Сохранить</th>" : ""}
       </tr></thead><tbody>`;
 
       for (const it of items) {
@@ -2761,7 +2762,7 @@
               showAlert("appAlert", "ok", `Сохранено: «${nextName}», в клинике ${formatCount(nextClinic)} шт.`);
               await loadAllData();
             } catch (err) {
-              showAlert("appAlert", "err", "Ошибка сохранения по клинике: " + (err.message || err));
+              showAlert("appAlert", "err", "Ошибка сохранения: " + (err.message || err));
             }
           });
         });
@@ -2784,7 +2785,7 @@
       const ord = ordersCache.find((o) => String(o.id) === String(orderId));
       if (!ord) return;
       const prevStatus = ord.status || "new";
-      const isShopOrder = ord.created_by === "storefront";
+      const isShopOrder = ord.created_by === "storefront" || ord.created_by === "order_form";
 
       try {
         if (nextStatus === "assembled" && prevStatus !== "assembled") {
@@ -2799,7 +2800,7 @@
             if (catItem) {
               const curStock = Number(catItem.stock || 0);
               if (qty > curStock) {
-                showAlert("appAlert", "err", `Недостаточно «${catItem.product_name}» на складе (${formatCount(curStock)} шт, нужно ${formatCount(qty)} шт).`);
+                showAlert("appAlert", "err", `Недостаточно «${catItem.product_name}» на складе (${formatCount(curStock)} шт).`);
                 return;
               }
               const nextStock = curStock - qty;
@@ -2828,7 +2829,7 @@
         saveJson(LOCAL_ORDERS_KEY, ordersCache);
 
         const statusLabel = nextStatus === "assembling" ? "Собирается" : "Собран";
-        showAlert("appAlert", "ok", `Статус заказа обновлён: «${statusLabel}».`);
+        showAlert("appAlert", "ok", `Статус заказа: «${statusLabel}».`);
         await loadAllData();
       } catch (err) {
         showAlert("appAlert", "err", "Ошибка обновления заказа: " + (err.message || err));
@@ -2847,19 +2848,18 @@
 
       stockWrap.innerHTML = ordersCache.map((o) => {
         const st = o.status || "new";
-        const sourceTag = o.created_by === "storefront" ? '<span class="badge ok-pill">Заказ</span> ' : "";
         const label = o.summary || `${o.product_name || "Позиция"} — ${formatCount(o.quantity)} шт`;
         return `<div class="order-card">
           <div class="between">
             <div>
-              ${sourceTag}<b>${escapeHtml(label)}</b>
+              <b>${escapeHtml(label)}</b>
               <span class="muted">• ${escapeHtml(formatDateTime(o.created_at))}</span>
             </div>
             ${statusBadge(st)}
           </div>
           ${o.note ? `<div class="muted" style="margin-top:4px;">${escapeHtml(o.note)}</div>` : ""}
           <div class="row" style="margin-top:10px;">
-            ${st === "new" ? `<button type="button" class="sm" data-order-id="${escapeHtml(o.id)}" data-next="assembling">Начать сборку (Собирается)</button>` : ""}
+            ${st === "new" ? `<button type="button" class="sm" data-order-id="${escapeHtml(o.id)}" data-next="assembling">Собирается</button>` : ""}
             ${st !== "assembled" ? `<button type="button" class="sm" data-order-id="${escapeHtml(o.id)}" data-next="assembled">Заказ собран</button>` : ""}
           </div>
         </div>`;
@@ -2884,7 +2884,7 @@
     function renderOrderDraft() {
       const box = $("orderDraftList");
       if (!orderDraftItems.length) {
-        box.innerHTML = '<div class="muted" style="margin-top:8px;">Можно добавить несколько позиций в заказ или отправить выбранную позицию сразу.</div>';
+        box.innerHTML = '<div class="muted" style="margin-top:8px;">Можно добавить несколько позиций или отправить выбранную сразу.</div>';
         return;
       }
       box.innerHTML = orderDraftItems.map((d, idx) => `
@@ -2969,9 +2969,9 @@
         $("orderNoteInput").value = "";
         renderOrderDraft();
         renderOrders();
-        showAlert("appAlert", "ok", `Заказ оформлен и передан на склад: ${summary}.`);
+        showAlert("appAlert", "ok", `Заказ передан на склад: ${summary}.`);
       } catch (err) {
-        showAlert("appAlert", "err", "Ошибка оформления заказа: " + (err.message || err));
+        showAlert("appAlert", "err", "Ошибка отправки заказа: " + (err.message || err));
       }
     });
 
@@ -2982,7 +2982,7 @@
       if (type === "raw") {
         $("incomeItem").innerHTML = raws.length
           ? raws.map((r) => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)} — ${Number(r.quantity ?? 0).toFixed(2)} ${escapeHtml(r.unit)}</option>`).join("")
-          : '<option value="">Нет ингредиентов</option>';
+          : '<option value="">Нет позиций</option>';
       } else {
         $("incomeItem").innerHTML = items.length
           ? items.map((it) => `<option value="${escapeHtml(it.id)}">${escapeHtml(it.product_name)} — ${formatCount(it.stock)} шт</option>`).join("")
@@ -3036,8 +3036,8 @@
       }
 
       const prevOutCat = $("batchOutputCatalog").value;
-      $("batchOutputCatalog").innerHTML = '<option value="">— Не пополнять склад автоматически —</option>' +
-        items.map((it) => `<option value="${escapeHtml(it.id)}">${escapeHtml(it.product_name)} (сейчас ${formatCount(it.stock)} шт)</option>`).join("");
+      $("batchOutputCatalog").innerHTML = '<option value="">— Не пополнять автоматически —</option>' +
+        items.map((it) => `<option value="${escapeHtml(it.id)}">${escapeHtml(it.product_name)} (${formatCount(it.stock)} шт)</option>`).join("");
       if (prevOutCat && items.some((it) => String(it.id) === String(prevOutCat))) {
         $("batchOutputCatalog").value = prevOutCat;
       }
@@ -3048,7 +3048,7 @@
 
       $("riIngredient").innerHTML = raws.length
         ? raws.map((r) => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)} (${escapeHtml(r.unit)})</option>`).join("")
-        : '<option value="">Сначала добавьте ингредиент</option>';
+        : '<option value="">Сначала добавьте сырьё</option>';
     }
 
     function computeBatchChain() {
@@ -3097,13 +3097,13 @@
       const box = $("recipePreviewBox");
       const { recId, mult, herbSteps, outStep, allEnough } = computeBatchChain();
       if (!recId) {
-        box.textContent = "Выберите рецепт, чтобы увидеть цепочку трав и выхода продукта.";
+        box.textContent = "Выберите рецепт, чтобы увидеть расчёт списания и выхода.";
         $("runBatchBtn").disabled = true;
         return;
       }
 
       if (!herbSteps.length) {
-        box.innerHTML = '<div class="muted">У этого рецепта ещё не заданы травы/ингредиенты. Добавьте их во вкладке «Категории и позиции» (шаг 4).</div>';
+        box.innerHTML = '<div class="muted">Для этого рецепта ещё не указаны позиции списания.</div>';
         $("runBatchBtn").disabled = false;
         return;
       }
@@ -3118,25 +3118,25 @@
             <span class="low-qty">уйдёт: −${h.needQty.toFixed(2)} ${escapeHtml(h.unit)}</span>
             <span class="muted">→ останется:</span>
             <b class="${(!h.enough || h.hitsThreshold) ? "low-qty" : ""}">${h.afterQty.toFixed(2)} ${escapeHtml(h.unit)}</b>
-            ${!h.enough ? '<span class="badge danger">Не хватает!</span>' : (h.hitsThreshold ? '<span class="badge danger">Порог</span>' : '<span class="badge ok-pill">Хватает</span>')}
+            ${!h.enough ? '<span class="badge danger">Не хватает</span>' : (h.hitsThreshold ? '<span class="badge danger">Порог</span>' : '<span class="badge ok-pill">Хватает</span>')}
           </div>
         </div>
       `).join("");
 
       const outHtml = outStep
         ? `<div class="chain-box" style="margin-top:10px;">
-            <div class="muted" style="margin-bottom:4px;"><b>Появится / прибавится на складе:</b></div>
+            <div class="muted" style="margin-bottom:4px;"><b>Прибавится на складе:</b></div>
             <div class="chain-line">
               <div><b>${escapeHtml(outStep.name)}</b> <span class="muted">(было ${formatCount(outStep.currentQty)} шт)</span></div>
               <div><span class="ok-qty">+${formatCount(outStep.addQty)} шт</span> <span class="muted">→ станет:</span> <b>${formatCount(outStep.afterQty)} шт</b></div>
             </div>
           </div>`
-        : '<div class="muted" style="margin-top:8px;">Готовая позиция для пополнения не выбрана (спишутся только травы/сырьё).</div>';
+        : '<div class="muted" style="margin-top:8px;">Позиция для пополнения склада не выбрана.</div>';
 
       box.innerHTML = `
         <div class="between" style="margin-bottom:6px;">
-          <b>Цепочка на ${mult} замес(а):</b>
-          ${allEnough ? '<span class="badge ok-pill">Сырья достаточно</span>' : '<span class="badge danger">Недостаточно сырья</span>'}
+          <b>Расчёт на ${mult} замес(а):</b>
+          ${allEnough ? '<span class="badge ok-pill">Остатков хватает</span>' : '<span class="badge danger">Недостаточно остатков</span>'}
         </div>
         <div class="chain-box">${herbsHtml}</div>
         ${outHtml}
@@ -3154,15 +3154,15 @@
       $("lastBatchChainBox").classList.remove("hidden");
       const herbsText = summaryObj.herbs.length
         ? summaryObj.herbs.map((h) => `<li><b>${escapeHtml(h.name)}</b>: ушло <b>${h.needQty.toFixed(2)} ${escapeHtml(h.unit)}</b> (осталось ${h.afterQty.toFixed(2)} ${escapeHtml(h.unit)})</li>`).join("")
-        : "<li>Травы не указаны</li>";
+        : "<li>Позиции списания не указаны</li>";
 
       const outText = summaryObj.product
-        ? `<div style="margin-top:8px;"><b>Появилось на складе:</b> <span class="ok-qty">+${formatCount(summaryObj.product.addQty)} шт</span> — <b>${escapeHtml(summaryObj.product.name)}</b> (теперь ${formatCount(summaryObj.product.afterQty)} шт)</div>`
-        : '<div class="muted" style="margin-top:8px;">Готовая позиция не выбиралась.</div>';
+        ? `<div style="margin-top:8px;"><b>Прибавилось на складе:</b> <span class="ok-qty">+${formatCount(summaryObj.product.addQty)} шт</span> — <b>${escapeHtml(summaryObj.product.name)}</b> (теперь ${formatCount(summaryObj.product.afterQty)} шт)</div>`
+        : '<div class="muted" style="margin-top:8px;">Позиция для пополнения не выбиралась.</div>';
 
       $("lastBatchChainContent").innerHTML = `
         <div class="muted">${escapeHtml(summaryObj.recipeName)} • ${summaryObj.mult} замес(а) • ${escapeHtml(formatDateTime(summaryObj.createdAt))}</div>
-        <div style="margin-top:8px;"><b>Ушли травы / сырьё:</b><ul style="margin:6px 0 0 18px; padding:0;">${herbsText}</ul></div>
+        <div style="margin-top:8px;"><b>Списано:</b><ul style="margin:6px 0 0 18px; padding:0;">${herbsText}</ul></div>
         ${outText}
       `;
     }
@@ -3175,7 +3175,7 @@
         treeWrap.innerHTML = categoriesCache.map((c) => `
           <div class="row" style="margin-top:8px;" data-cat-edit-id="${escapeHtml(c.id)}">
             <input type="text" class="ed-cat-name" style="flex:1; padding:7px 9px; font-size:13px;" value="${escapeHtml(c.name)}" />
-            <button type="button" class="sm save-cat-row-btn">Сохранить локально</button>
+            <button type="button" class="sm save-cat-row-btn">Сохранить</button>
           </div>
         `).join("");
 
@@ -3200,15 +3200,22 @@
 
             isEditingCats = false;
             $("toggleCatEditBtn").textContent = "Редактировать";
-            showAlert("appAlert", "ok", `Название «${nextName}» сохранено локально.`);
+            showAlert("appAlert", "ok", `Название «${nextName}» сохранено.`);
             refreshAllViews();
           });
         });
       } else {
-        treeWrap.innerHTML = roots.map((r) => {
-          const subs = categoriesCache.filter((s) => String(s.parent_id) === String(r.id));
-          return `<div style="margin-top:6px;"><b>${escapeHtml(r.name)}</b>: ${subs.length ? subs.map((s) => escapeHtml(s.name)).join(", ") : "подкатегорий пока нет"}</div>`;
-        }).join("");
+        const withSubs = roots
+          .map((r) => {
+            const subs = categoriesCache.filter((s) => String(s.parent_id) === String(r.id));
+            return subs.length
+              ? `<div style="margin-top:6px;"><b>${escapeHtml(r.name)}</b>: ${subs.map((s) => escapeHtml(s.name)).join(", ")}</div>`
+              : "";
+          })
+          .filter(Boolean);
+        treeWrap.innerHTML = withSubs.length
+          ? withSubs.join("")
+          : '<div class="muted" style="margin-top:6px;">Подкатегории ещё не созданы.</div>';
       }
 
       const wrap = $("recipesListWrap");
@@ -3221,9 +3228,9 @@
         const ingText = lines.length
           ? lines.map((ri) => {
               const ing = rawCache.find((x) => String(x.id) === String(ri.stock_item_id));
-              return `${ing ? ing.name : "ингредиент"} — ${Number(ri.amount || 0)} ${ri.unit || (ing && ing.unit) || ""}`;
+              return `${ing ? ing.name : "позиция"} — ${Number(ri.amount || 0)} ${ri.unit || (ing && ing.unit) || ""}`;
             }).join(", ")
-          : "ингредиенты не указаны";
+          : "состав не указан";
         return `<div class="subcard" style="margin-top:8px;"><b>${escapeHtml(rec.name)}</b><div class="muted" style="margin-top:4px;">${escapeHtml(ingText)}</div></div>`;
       }).join("");
     }
@@ -3234,7 +3241,7 @@
         wrap.innerHTML = '<div class="muted">Операций пока нет.</div>';
         return;
       }
-      let html = "<table><thead><tr><th>Когда</th><th>Операция</th><th>Кол-во</th><th>Кто / детали</th></tr></thead><tbody>";
+      let html = "<table><thead><tr><th>Когда</th><th>Операция</th><th>Кол-во</th><th>Детали</th></tr></thead><tbody>";
       for (const r of movementsCache) {
         html += `<tr>
           <td class="muted">${escapeHtml(formatDateTime(r.created_at))}</td>
@@ -3296,7 +3303,7 @@
         $("catName").value = "";
         $("catStock").value = "0";
         $("catMin").value = "0";
-        showAlert("appAlert", "ok", `Позиция «${product_name}» добавлена в базу.`);
+        showAlert("appAlert", "ok", `Позиция «${product_name}» добавлена.`);
         await loadAllData();
       } catch (err) {
         showAlert("appAlert", "err", "Не удалось добавить позицию: " + (err.message || err));
@@ -3350,7 +3357,7 @@
         showAlert("appAlert", "ok", `Остаток в клинике по сверке: ${formatCount(nextClinic)} шт.`);
         await loadAllData();
       } catch (err) {
-        showAlert("appAlert", "err", "Ошибка сверки в клинике: " + (err.message || err));
+        showAlert("appAlert", "err", "Ошибка сверки: " + (err.message || err));
       }
     });
 
@@ -3365,7 +3372,7 @@
 
         const curClinic = Number(item.clinic_stock || 0);
         if (qty > curClinic) {
-          showAlert("appAlert", "err", `В клинике сейчас ${formatCount(curClinic)} шт. Нельзя списать ${formatCount(qty)} шт.`);
+          showAlert("appAlert", "err", `В клинике сейчас ${formatCount(curClinic)} шт.`);
           return;
         }
 
@@ -3380,7 +3387,7 @@
         showAlert("appAlert", "ok", `Списано из клиники: ${formatCount(qty)} шт.`);
         await loadAllData();
       } catch (err) {
-        showAlert("appAlert", "err", "Ошибка списания в клинике: " + (err.message || err));
+        showAlert("appAlert", "err", "Ошибка списания: " + (err.message || err));
       }
     });
 
@@ -3431,7 +3438,7 @@
         if (!recId) return;
 
         if (!allEnough) {
-          showAlert("appAlert", "err", "Недостаточно трав/сырья для проведения замеса. Проверьте остатки в цепочке.");
+          showAlert("appAlert", "err", "Недостаточно остатков для проведения замеса.");
           renderRecipePreview();
           return;
         }
@@ -3460,8 +3467,8 @@
           mult,
           [
             rec ? rec.name : "",
-            herbsSummary ? `ушли: ${herbsSummary}` : "",
-            outSummary ? `появилось:${outSummary}` : "",
+            herbsSummary ? `списано: ${herbsSummary}` : "",
+            outSummary ? `прибавилось:${outSummary}` : "",
             note
           ].filter(Boolean).join(" | ")
         );
@@ -3494,7 +3501,7 @@
 
         const curStock = Number(item.stock || 0);
         if (qty > curStock) {
-          showAlert("appAlert", "err", `На складе только ${formatCount(curStock)} шт. Нельзя отгрузить ${formatCount(qty)} шт.`);
+          showAlert("appAlert", "err", `На складе только ${formatCount(curStock)} шт.`);
           return;
         }
 
@@ -3537,10 +3544,10 @@
           body: { name, quantity, unit, min_threshold, updated_at: new Date().toISOString() }
         });
         $("rawName").value = ""; $("rawQty").value = "0"; $("rawMin").value = "0";
-        showAlert("appAlert", "ok", "Ингредиент / трава добавлены.");
+        showAlert("appAlert", "ok", "Позиция сырья добавлена.");
         await loadAllData();
       } catch (err) {
-        showAlert("appAlert", "err", "Ошибка добавления ингредиента: " + (err.message || err));
+        showAlert("appAlert", "err", "Ошибка добавления: " + (err.message || err));
       }
     });
 
