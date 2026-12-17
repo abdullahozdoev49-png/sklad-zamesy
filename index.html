@@ -371,13 +371,20 @@
       justify-content: space-between;
       gap: 10px;
     }
-    .price-tag {
-      font-size: 17px;
+    .shop-item-title {
+      margin: 0;
+      font-size: 18px;
       font-weight: 700;
+      line-height: 1.3;
       color: var(--p-433);
     }
+    .price-tag {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--muted);
+    }
     .add-qty-input {
-      width: 82px;
+      width: 74px;
       padding: 7px 8px;
       font-size: 14px;
       text-align: center;
@@ -423,7 +430,6 @@
             <h1 id="shopProgramTitle" style="margin-bottom:6px;">Склад — оформление заказа</h1>
             <div id="shopProgramDesc" class="muted" style="font-size:14px; line-height:1.5;"></div>
           </div>
-          <a id="shopWhatsAppMainBtn" href="#" target="_blank" rel="noopener" class="btn-link wa-btn sm">Написать в WhatsApp</a>
         </div>
       </div>
 
@@ -1533,10 +1539,6 @@
       const cfg = Object.assign({}, DEFAULT_SHOP_CFG, shopConfig);
       $("shopProgramTitle").textContent = cfg.title || DEFAULT_SHOP_CFG.title;
       $("shopProgramDesc").textContent = cfg.description || DEFAULT_SHOP_CFG.description;
-      $("shopWhatsAppMainBtn").href = buildWhatsAppUrl(
-        cfg.whatsapp,
-        `Здравствуйте! Заказ (${cfg.title || "Склад"}).`
-      );
 
       const items = getUniqueCatalogItems().filter((it) => {
         if (String(it.category_id) === "cat-tara") return false;
@@ -1551,22 +1553,18 @@
           const meta = getShopProductMeta(it.id);
           const inStock = Number(it.stock || 0) > 0;
           const inCart = cartItems.find((x) => String(x.id) === String(it.id));
-          const waItemUrl = buildWhatsAppUrl(
-            cfg.whatsapp,
-            `Здравствуйте! Заказ по позиции: ${it.product_name}${meta.price > 0 ? ` (${formatCount(meta.price)})` : ""}.`
-          );
 
           return `<div class="shop-card" data-shop-card-id="${escapeHtml(it.id)}">
             <div>
-              <div class="between">
-                <h3 style="margin:0; color:var(--p-433);">${escapeHtml(it.product_name)}</h3>
+              <div class="between" style="align-items:flex-start;">
+                <div class="shop-item-title">${escapeHtml(it.product_name)}</div>
                 <span class="badge ${inStock ? "ok-pill" : "new"}">${inStock ? "В наличии" : "Под заказ"}</span>
               </div>
               ${meta.description ? `<div class="muted" style="margin-top:6px; line-height:1.45;">${escapeHtml(meta.description)}</div>` : ""}
               ${inCart ? `<div class="muted" style="margin-top:6px; color:var(--ok); font-weight:600;">В корзине: ${formatCount(inCart.qty)} шт</div>` : ""}
             </div>
             <div>
-              <div class="between" style="margin-top:8px;">
+              <div class="between" style="margin-top:6px;">
                 <span class="price-tag">${meta.price > 0 ? formatCount(meta.price) : "Цена по запросу"}</span>
               </div>
               <div class="row" style="margin-top:10px;">
@@ -1574,7 +1572,6 @@
                 <input type="number" step="1" min="1" value="1" class="add-qty-input" aria-label="Количество штук" />
                 <button type="button" class="sm ghost-edit qty-inc-btn" aria-label="Увеличить количество">+</button>
                 <button type="button" class="sm add-to-cart-btn" data-item-id="${escapeHtml(it.id)}" style="flex:1;">В корзину</button>
-                <a href="${waItemUrl}" target="_blank" rel="noopener" class="btn-link wa-btn sm">WhatsApp</a>
               </div>
             </div>
           </div>`;
