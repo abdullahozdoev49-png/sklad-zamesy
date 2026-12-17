@@ -965,8 +965,8 @@
 
           <label for="shipDestination">Куда отгружено</label>
           <select id="shipDestination">
-            <option value="clinic">В клинику (добавится в остаток клиники)</option>
-            <option value="external">Внешняя отгрузка или списание</option>
+            <option value="clinic">В клинику</option>
+            <option value="external">Внешняя отгрузка / списание</option>
           </select>
 
           <label for="shipQty">Количество</label>
@@ -1157,7 +1157,7 @@
   <script>
     const SUPABASE_URL = "https://gttzbijgmanuciqrlzjz.supabase.co";
     const SUPABASE_KEY = "sb_publishable_LJn5Cof_IIIZJAHHR_NHrQ_zkn_UZr3";
-    const SESSION_KEY = "sklad_zamesy_session_v21";
+    const SESSION_KEY = "sklad_zamesy_session_v22";
     const LOCAL_ORDERS_KEY = "sklad_zamesy_local_orders_v1";
     const LOCAL_MY_SHOP_ORDERS_KEY = "sklad_zamesy_my_shop_orders_v1";
     const LOCAL_CATS_KEY = "sklad_zamesy_local_cats_v1";
@@ -3061,15 +3061,19 @@
       const raws = getUniqueRawItems();
       const rootCats = categoriesCache.filter((c) => !c.parent_id);
 
+      const shipOptions = items.length
+        ? items.map((it) => `<option value="${escapeHtml(it.id)}">${escapeHtml(it.product_name)} — ${formatCount(it.stock)} шт</option>`).join("")
+        : '<option value="">Нет позиций</option>';
+
       const stockOptions = items.length
-        ? items.map((it) => `<option value="${escapeHtml(it.id)}">${escapeHtml(it.product_name)} — склад: ${formatCount(it.stock)} шт (клиника: ${formatCount(it.clinic_stock)} шт)</option>`).join("")
+        ? items.map((it) => `<option value="${escapeHtml(it.id)}">${escapeHtml(it.product_name)} — ${formatCount(it.stock)} шт</option>`).join("")
         : '<option value="">Нет позиций</option>';
 
       const clinicOptions = items.length
-        ? items.map((it) => `<option value="${escapeHtml(it.id)}">${escapeHtml(it.product_name)} — в клинике: ${formatCount(it.clinic_stock)} шт</option>`).join("")
+        ? items.map((it) => `<option value="${escapeHtml(it.id)}">${escapeHtml(it.product_name)} — ${formatCount(it.clinic_stock)} шт</option>`).join("")
         : '<option value="">Нет позиций</option>';
 
-      $("shipItem").innerHTML = stockOptions;
+      $("shipItem").innerHTML = shipOptions;
       $("orderItemSelect").innerHTML = stockOptions;
       $("clinicInItem").innerHTML = clinicOptions;
       $("clinicSetItem").innerHTML = clinicOptions;
