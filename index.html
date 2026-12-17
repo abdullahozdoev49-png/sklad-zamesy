@@ -502,6 +502,17 @@
         </form>
       </div>
 
+      <div id="shopMyOrdersCard" class="card">
+        <div class="between">
+          <div>
+            <h2 style="margin:0;">Мои оформленные заказы</h2>
+            <div class="muted" style="margin-top:4px;">Сохраняются на этом устройстве. Можно обновить статус и посмотреть, принят или собирается заказ.</div>
+          </div>
+          <button type="button" id="refreshMyOrdersBtn" class="sm ghost-edit">Обновить статус</button>
+        </div>
+        <div id="shopMyOrdersWrap" class="muted" style="margin-top:10px;">Заказов с этого устройства пока нет.</div>
+      </div>
+
       <div id="floatingCartBar" class="floating-cart-bar hidden" role="button" tabindex="0" aria-label="Открыть корзину и оформление заказа">
         <div>
           <b id="floatingCartSummary">В корзине: 0 шт</b>
@@ -1134,6 +1145,7 @@
     const SUPABASE_KEY = "sb_publishable_LJn5Cof_IIIZJAHHR_NHrQ_zkn_UZr3";
     const SESSION_KEY = "sklad_zamesy_session_v18";
     const LOCAL_ORDERS_KEY = "sklad_zamesy_local_orders_v1";
+    const LOCAL_MY_SHOP_ORDERS_KEY = "sklad_zamesy_my_shop_orders_v1";
     const LOCAL_CATS_KEY = "sklad_zamesy_local_cats_v1";
     const LOCAL_ITEM_META_KEY = "sklad_zamesy_local_item_meta_v1";
     const LOCAL_STOCK_OVERRIDES_KEY = "sklad_zamesy_local_stock_overrides_v1";
@@ -1174,6 +1186,7 @@
     let movementsCache = [];
     let categoriesCache = [];
     let ordersCache = [];
+    let myShopOrdersCache = [];
     let clientsCache = [];
     let shopConfig = Object.assign({}, DEFAULT_SHOP_CFG);
     let shopItemsMeta = {};
@@ -1498,6 +1511,7 @@
       renderPackagingSection();
       renderClinicTable();
       renderOrders();
+      renderMyShopOrders();
       renderOrderDraft();
       renderClients();
       renderShopAdmin();
@@ -1597,6 +1611,7 @@
       }
 
       renderShopCart();
+      renderMyShopOrders();
     }
 
     function updateCartIndicators() {
@@ -1732,6 +1747,78 @@
       });
     }
 
+    function saveMyShopOrderRecord(record) {
+      const idx = myShopOrdersCache.findIndex((o) => String(o.id) === String(record.id));
+      if (idx >= 0) {
+        myShopOrdersCache[idx] = Object.assign({}, myShopOrdersCache[idx], record);
+      } else {
+        myShopOrdersCache.unshift(record);
+      }
+      myShopOrdersCache = myShopOrdersCache.slice(0, 50);
+      saveJson(LOCAL_MY_SHOP_ORDERS_KEY, myShopOrdersCache);
+    }
+
+    function renderMyShopOrders() {
+      const wrap = $("shopMyOrdersWrap");
+      if (!wrap) return;
+      if (!myShopOrdersCache.length) {
+        wrap.innerHTML = '<div class="muted">Заказов с этого устройства пока нет.</div>';
+        return;
+      }
+
+      wrap.innerHTML = myShopOrdersCache.map((o) => {
+        const st = o.status || "new";
+        const label = o.summary || `${o.product_name || "Позиция"} — ${formatCount(o.quantity)} шт`;
+        const metaLine = [o.client_name, o.source].filter(Boolean).join(" • ");
+        return `<div class="order-card">
+          <div class="between">
+            <div>
+              <b>${escapeHtml(label)}</b>
+              <div class="muted" style="margin-top:3px;">Оформлен: ${escapeHtml(formatDateTime(o.created_at))}${metaLine ? ` • ${escapeHtml(metaLine)}` : ""}</div>
+            </div>
+            ${statusBadge(st)}
+          </div>
+          ${o.note_short ? `<div class="muted" style="margin-top:6px;">${escapeHtml(o.note_short)}</div>` : ""}
+        </div>`;
+      }).join("");
+    }
+
+    async function syncMyShopOrdersFromDb(showFeedback = false) {
+      if (!myShopOrdersCache.length) {
+        renderMyShopOrders();
+        if (showFeedback) showAlert("shopAlert", "info", "На этом устройстве пока нет оформленных заказов.");
+        return;
+      }
+      const ids = myShopOrdersCache.map((o) => String(o.id)).filter(Boolean);
+      if (!ids.length) return;
+
+      try {
+        const quoted = ids.map((id) => `"${String(id).replace(/"/g, "")}"`).join(",");
+        const rows = await sbFetch(`/rest/v1/clinic_orders?id=in.(${encodeURIComponent(quoted)})&select=id,status,product_name,quantity,updated_at`);
+        if (Array.isArray(rows) && rows.length) {
+          const byId = new Map(rows.map((r) => [String(r.id), r]));
+          myShopOrdersCache = myShopOrdersCache.map((item) => {
+            const dbRow = byId.get(String(item.id));
+            if (!dbRow) return item;
+            return Object.assign({}, item, {
+              status: dbRow.status || item.status || "new",
+              updated_at: dbRow.updated_at || item.updated_at
+            });
+          });
+          saveJson(LOCAL_MY_SHOP_ORDERS_KEY, myShopOrdersCache);
+        }
+        renderMyShopOrders();
+        if (showFeedback) showAlert("shopAlert", "ok", "Статусы заказов обновлены.");
+      } catch (err) {
+        renderMyShopOrders();
+        if (showFeedback) showAlert("shopAlert", "info", "Не удалось сверить статусы с базой (" + (err.message || err) + "). Показаны сохранённые данные.");
+      }
+    }
+
+    if ($("refreshMyOrdersBtn")) {
+      $("refreshMyOrdersBtn").addEventListener("click", () => syncMyShopOrdersFromDb(true));
+    }
+
     function composeShopOrderText() {
       const name = $("shopClientName").value.trim() || "Не указано";
       const source = $("shopOrderSource").value;
@@ -1774,6 +1861,9 @@
         return;
       }
 
+      const submitBtn = $("submitShopOrderBtn");
+      submitBtn.disabled = true;
+
       const clientName = $("shopClientName").value.trim();
       const orderSource = $("shopOrderSource").value;
       const clientPhone = $("shopClientPhone").value.trim();
@@ -1795,6 +1885,7 @@
         clientNote ? `Коммент: ${clientNote}` : ""
       ].filter(Boolean).join(" | ");
 
+      const createdAt = new Date().toISOString();
       const newOrder = {
         id: "shop-" + Date.now(),
         catalog_item_id: cartItems[0].id,
@@ -1805,8 +1896,20 @@
         status: "new",
         note: fullNote,
         created_by: "order_form",
-        created_at: new Date().toISOString()
+        created_at: createdAt
       };
+
+      saveMyShopOrderRecord({
+        id: newOrder.id,
+        summary,
+        product_name: cartItems[0].name,
+        quantity: totalQty,
+        status: "new",
+        client_name: clientName,
+        source: orderSource,
+        note_short: clientNote || "",
+        created_at: createdAt
+      });
 
       ordersCache.unshift(newOrder);
       saveJson(LOCAL_ORDERS_KEY, ordersCache);
@@ -1836,7 +1939,9 @@
           }
         });
       } catch (err) {
+        submitBtn.disabled = false;
         const waFallback = buildWhatsAppUrl(shopConfig.whatsapp, composeShopOrderText());
+        renderMyShopOrders();
         showAlert("shopAlert", "info", `Заказ сохранён на устройстве, но связь с базой прервалась (${err.message}). Можно отправить заказ в WhatsApp: ${waFallback}`);
         return;
       }
@@ -1844,6 +1949,7 @@
       cartItems = [];
       saveJson(LOCAL_CART_KEY, []);
       $("shopOrderForm").reset();
+      submitBtn.disabled = false;
       renderShopfront();
       showAlert("shopAlert", "ok", `Заказ (${summary}) оформлен и передан на склад.`);
     });
@@ -2195,6 +2301,16 @@
         const localOrders = loadJson(LOCAL_ORDERS_KEY, []);
         ordersCache = Array.isArray(dbOrders) && dbOrders.length ? dbOrders : localOrders;
 
+        myShopOrdersCache = loadJson(LOCAL_MY_SHOP_ORDERS_KEY, []);
+        if (Array.isArray(dbOrders) && dbOrders.length && myShopOrdersCache.length) {
+          const dbById = new Map(dbOrders.map((r) => [String(r.id), r]));
+          myShopOrdersCache = myShopOrdersCache.map((m) => {
+            const match = dbById.get(String(m.id));
+            return match ? Object.assign({}, m, { status: match.status || m.status || "new", updated_at: match.updated_at || m.updated_at }) : m;
+          });
+          saveJson(LOCAL_MY_SHOP_ORDERS_KEY, myShopOrdersCache);
+        }
+
         const localClients = loadJson(LOCAL_CLIENTS_KEY, []);
         clientsCache = Array.isArray(dbClients) && dbClients.length ? dbClients : localClients;
 
@@ -2338,7 +2454,7 @@
       e.preventDefault();
       const product_name = $("qStockName").value.trim();
       const category_id = $("qStockCat").value || "cat-sklad";
-      const sectionName = getCategoryName(category_id) || "Склад";
+      const sectionName = String(getCategoryName(category_id) || "Склад");
       const stock = Math.max(0, Number($("qStockQty").value) || 0);
       const min_threshold = Math.max(0, Number($("qStockMin").value) || 0);
       if (!product_name) return;
@@ -2477,7 +2593,7 @@
               await sbFetch(`/rest/v1/catalog_items?id=eq.${encodeURIComponent(id)}`, {
                 method: "PATCH",
                 body: {
-                  section: getCategoryName(nextCat) || "Склад",
+                  section: String(getCategoryName(nextCat) || "Склад"),
                   product_name: nextName,
                   stock: nextQty,
                   clinic_stock: nextClinicQty,
@@ -3374,7 +3490,7 @@
       try {
         const product_name = $("catName").value.trim();
         const category_id = $("catCategory").value || "cat-sklad";
-        const sectionName = getCategoryName(category_id) || "Склад";
+        const sectionName = String(getCategoryName(category_id) || "Склад");
         const subcategory_id = $("catSubcategory").value || "";
         const stock = Math.max(0, Number($("catStock").value) || 0);
         const min_threshold = Math.max(0, Number($("catMin").value) || 0);
@@ -3702,10 +3818,12 @@
 
     (async function boot() {
       if (isShopMode()) {
+        myShopOrdersCache = loadJson(LOCAL_MY_SHOP_ORDERS_KEY, []);
         $("loginScreen").classList.add("hidden");
         $("appScreen").classList.add("hidden");
         $("shopScreen").classList.remove("hidden");
         await loadAllData();
+        await syncMyShopOrdersFromDb(false);
         return;
       }
 
