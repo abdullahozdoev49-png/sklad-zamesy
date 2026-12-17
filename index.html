@@ -604,58 +604,47 @@
         <button class="tab" data-tab="settings">Настройки</button>
       </div>
 
-      <!-- СКЛАД И ЗАКАЗЫ -->
+      <!-- КАТЕГОРИИ, ПОДКАТЕГОРИИ И ПОЗИЦИИ -->
       <div id="tab-stock" class="card">
-        <div class="between">
-          <div>
-            <h2>Склад</h2>
-            <div class="muted">Нажмите на цифру количества, чтобы быстро изменить остаток.</div>
+        <div class="between" style="margin-bottom:4px;">
+          <label style="margin:0;">Категория</label>
+          <div class="row">
+            <button type="button" id="toggleQuickCatBoxBtn" class="sm ghost-edit">+ Категория</button>
+            <button type="button" id="toggleQuickSubcatBoxBtn" class="sm ghost-edit">+ Подкатегория</button>
           </div>
-          <button type="button" id="quickAddStockItemBtn" class="sm">+ Добавить позицию</button>
         </div>
 
-        <div id="quickAddStockBox" class="subcard hidden">
-          <h3>Новая позиция на склад</h3>
-          <form id="quickAddStockForm">
-            <div class="grid-2">
-              <div>
-                <label for="qStockName">Название позиции</label>
-                <input id="qStockName" type="text" placeholder="Например: 4HER / Сбор трав" required />
-              </div>
-              <div>
-                <label for="qStockCat">Категория</label>
-                <select id="qStockCat"></select>
-              </div>
-              <div>
-                <label for="qStockQty">Остаток</label>
-                <input id="qStockQty" type="number" step="1" min="0" value="0" />
-              </div>
-              <div>
-                <label for="qStockMin">Мин. порог</label>
-                <input id="qStockMin" type="number" step="1" min="0" value="0" />
-              </div>
-            </div>
+        <div id="quickAddCatBox" class="subcard hidden">
+          <h3>Новая категория</h3>
+          <form id="quickAddCatForm">
+            <label for="qCatName">Название категории</label>
+            <input id="qCatName" type="text" placeholder="Например: Масла или Уход" required />
             <div class="row" style="margin-top:12px;">
-              <button type="submit" class="sm">Сохранить позицию</button>
-              <button type="button" id="cancelQuickAddStockBtn" class="sm ghost-edit">Закрыть</button>
+              <button type="submit" class="sm">Добавить категорию</button>
+              <button type="button" id="cancelQuickAddCatBtn" class="sm ghost-edit">Закрыть</button>
             </div>
           </form>
         </div>
 
-        <div id="stockOrdersBlock" class="subcard">
-          <h3>Заказы на сборку</h3>
-          <div class="muted">Новые заказы не списывают остаток до сборки. Переводите статус: «Собирается» → «Заказ собран».</div>
-          <div id="stockOrdersWrap" class="muted" style="margin-top:8px;">Загрузка заказов...</div>
+        <div id="quickAddSubcatBox" class="subcard hidden">
+          <h3>Новая подкатегория</h3>
+          <form id="quickAddSubcatForm">
+            <label for="qSubcatParent">Основная категория</label>
+            <select id="qSubcatParent" required></select>
+            <label for="qSubcatName">Название подкатегории</label>
+            <input id="qSubcatName" type="text" placeholder="Например: Флаконы 50 мл" required />
+            <div class="row" style="margin-top:12px;">
+              <button type="submit" class="sm">Добавить подкатегорию</button>
+              <button type="button" id="cancelQuickAddSubcatBtn" class="sm ghost-edit">Закрыть</button>
+            </div>
+          </form>
         </div>
 
-        <div style="margin-top:16px;">
-          <label>Категория</label>
-          <div id="categoryFilterPills" class="cat-pills"></div>
+        <div id="categoryFilterPills" class="cat-pills"></div>
 
-          <div id="subcategoryFilterWrap" class="hidden">
-            <label>Подкатегория</label>
-            <div id="subcategoryFilterPills" class="cat-pills"></div>
-          </div>
+        <div id="subcategoryFilterWrap" class="hidden">
+          <label>Подкатегория</label>
+          <div id="subcategoryFilterPills" class="cat-pills"></div>
         </div>
 
         <div style="margin-top:10px;">
@@ -666,16 +655,11 @@
         <div id="lowStockBanner" class="alert err hidden"></div>
         <div id="stockTableWrap" class="table-wrap muted" style="margin-top:10px;">Загрузка данных...</div>
 
-        <div id="rawStockSection">
-          <div class="between" style="margin-top:20px; margin-bottom:6px;">
-            <h3 id="rawStockHeading" style="margin:0;">Сырьё, ингредиенты и травы</h3>
-          </div>
-          <div>
-            <label for="rawSearchInput">Поиск по сырью и травам</label>
-            <input id="rawSearchInput" type="search" placeholder="Например: мята, ромашка..." />
-          </div>
-          <div id="lowRawBanner" class="alert err hidden"></div>
-          <div id="rawStockWrap" class="table-wrap muted" style="margin-top:10px;">Загрузка сырья...</div>
+        <div id="stockOrdersBlock" class="hidden">
+          <div id="stockOrdersWrap"></div>
+        </div>
+        <div id="rawStockSection" class="hidden">
+          <div id="rawStockWrap"></div>
         </div>
       </div>
 
@@ -2330,8 +2314,6 @@
       const allowed = allowedByGroup[group] || allowedByGroup.owner;
 
       const isStorekeeper = group === "storekeeper";
-      const isWorker = group === "worker";
-      $("rawStockSection").classList.toggle("hidden", isStorekeeper || isWorker);
       $("incomeTargetWrap").classList.toggle("hidden", isStorekeeper);
       if (isStorekeeper) {
         $("incomeTargetType").value = "catalog";
@@ -2586,52 +2568,62 @@
       }
     }
 
-    $("stockSearchInput").addEventListener("input", renderStock);
-
-    $("quickAddStockItemBtn").addEventListener("click", () => {
-      $("quickAddStockBox").classList.toggle("hidden");
+    $("toggleQuickCatBoxBtn").addEventListener("click", () => {
+      $("quickAddCatBox").classList.toggle("hidden");
+      $("quickAddSubcatBox").classList.add("hidden");
     });
-    $("cancelQuickAddStockBtn").addEventListener("click", () => {
-      $("quickAddStockBox").classList.add("hidden");
+    $("cancelQuickAddCatBtn").addEventListener("click", () => {
+      $("quickAddCatBox").classList.add("hidden");
     });
 
-    $("quickAddStockForm").addEventListener("submit", async (e) => {
+    $("toggleQuickSubcatBoxBtn").addEventListener("click", () => {
+      $("quickAddSubcatBox").classList.toggle("hidden");
+      $("quickAddCatBox").classList.add("hidden");
+    });
+    $("cancelQuickAddSubcatBtn").addEventListener("click", () => {
+      $("quickAddSubcatBox").classList.add("hidden");
+    });
+
+    $("quickAddCatForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const product_name = $("qStockName").value.trim();
-      const category_id = $("qStockCat").value || "cat-sklad";
-      const sectionName = String(getCategoryName(category_id) || "Склад");
-      const stock = Math.max(0, Number($("qStockQty").value) || 0);
-      const min_threshold = Math.max(0, Number($("qStockMin").value) || 0);
-      if (!product_name) return;
-
-      try {
-        const created = await sbFetch("/rest/v1/catalog_items", {
-          method: "POST",
-          headers: { "Prefer": "return=representation" },
-          body: {
-            section: sectionName,
-            product_name,
-            pack_label: null,
-            pack_value: 1,
-            pack_unit: "шт",
-            stock,
-            clinic_stock: 0,
-            min_threshold,
-            updated_at: new Date().toISOString()
-          }
-        });
-        const row = Array.isArray(created) ? created[0] : created;
-        if (row && row.id) setItemMeta(row.id, category_id, "");
-        $("qStockName").value = "";
-        $("qStockQty").value = "0";
-        $("qStockMin").value = "0";
-        $("quickAddStockBox").classList.add("hidden");
-        showAlert("appAlert", "ok", `Позиция «${product_name}» добавлена в категорию «${sectionName}».`);
-        await loadAllData();
-      } catch (err) {
-        showAlert("appAlert", "err", "Ошибка добавления позиции: " + (err.message || err));
+      const name = $("qCatName").value.trim();
+      if (!name) return;
+      const newCat = { id: "cat-" + Date.now(), name, parent_id: null };
+      const savedDb = await sbFetch("/rest/v1/categories", { method: "POST", body: newCat }).catch(() => null);
+      if (!savedDb) {
+        const local = loadJson(LOCAL_CATS_KEY, []);
+        local.push(newCat);
+        saveJson(LOCAL_CATS_KEY, local);
       }
+      $("qCatName").value = "";
+      $("quickAddCatBox").classList.add("hidden");
+      selectedCategoryId = newCat.id;
+      selectedSubcategoryId = "ALL";
+      showAlert("appAlert", "ok", `Категория «${name}» добавлена.`);
+      await loadAllData();
     });
+
+    $("quickAddSubcatForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const parent_id = $("qSubcatParent").value;
+      const name = $("qSubcatName").value.trim();
+      if (!parent_id || !name) return;
+      const newSub = { id: "sub-" + Date.now(), name, parent_id };
+      const savedDb = await sbFetch("/rest/v1/categories", { method: "POST", body: newSub }).catch(() => null);
+      if (!savedDb) {
+        const local = loadJson(LOCAL_CATS_KEY, []);
+        local.push(newSub);
+        saveJson(LOCAL_CATS_KEY, local);
+      }
+      $("qSubcatName").value = "";
+      $("quickAddSubcatBox").classList.add("hidden");
+      selectedCategoryId = parent_id;
+      selectedSubcategoryId = newSub.id;
+      showAlert("appAlert", "ok", `Подкатегория «${name}» добавлена.`);
+      await loadAllData();
+    });
+
+    $("stockSearchInput").addEventListener("input", renderStock);
 
     function renderStock() {
       const wrap = $("stockTableWrap");
@@ -2834,52 +2826,9 @@
       }
     });
 
-    $("rawSearchInput").addEventListener("input", renderRawStock);
-
     function renderRawStock() {
       const wrap = $("rawStockWrap");
-      const banner = $("lowRawBanner");
-      const searchQ = String(($("rawSearchInput") && $("rawSearchInput").value) || "").trim().toLowerCase();
-
-      let raws = getUniqueRawItems();
-      const lowRaws = raws
-        .filter((r) => isThresholdReached(r.quantity, r.min_threshold))
-        .map((r) => `${r.name} — ${Number(r.quantity ?? 0).toFixed(2)} ${r.unit} (порог ${Number(r.min_threshold ?? 0).toFixed(2)})`);
-
-      if (lowRaws.length) {
-        banner.classList.remove("hidden");
-        banner.textContent = "Достигнут порог: " + lowRaws.join(", ");
-      } else {
-        banner.classList.add("hidden");
-      }
-
-      if (searchQ) {
-        raws = raws.filter((r) => r.name.toLowerCase().includes(searchQ));
-      }
-
-      if (!raws.length) {
-        wrap.innerHTML = '<div class="muted">Подходящих позиций сырья не найдено.</div>';
-        return;
-      }
-
-      let html = `<table><thead><tr>
-        <th>Название</th>
-        <th>Количество</th>
-      </tr></thead><tbody>`;
-
-      for (const r of raws) {
-        const q = Number(r.quantity ?? 0);
-        const m = Number(r.min_threshold ?? 0);
-        const isLow = isThresholdReached(q, m);
-
-        html += `<tr class="${isLow ? "low-row" : ""}">
-          <td><b>${escapeHtml(r.name)}</b> ${isLow ? '<span class="badge danger">Порог</span>' : ""}</td>
-          <td>${renderQtyPill("raw-" + r.id, `${q.toFixed(2)} ${r.unit || ""}`.trim(), isLow, "quantity", r.id, true)}</td>
-        </tr>`;
-      }
-      html += "</tbody></table>";
-      wrap.innerHTML = html;
-      bindQuickQtyEvents(wrap);
+      if (wrap) wrap.innerHTML = "";
     }
 
     $("toggleClinicOpsBtn").addEventListener("click", () => {
@@ -2934,100 +2883,8 @@
       return '<span class="badge new">Новый</span>';
     }
 
-    async function setOrderStatus(orderId, nextStatus) {
-      const ord = ordersCache.find((o) => String(o.id) === String(orderId));
-      if (!ord) return;
-      const prevStatus = ord.status || "new";
-      const isShopOrder = ord.created_by === "storefront" || ord.created_by === "order_form";
-
-      try {
-        if (nextStatus === "assembled" && prevStatus !== "assembled") {
-          const list = Array.isArray(ord.items) && ord.items.length
-            ? ord.items
-            : [{ catalog_item_id: ord.catalog_item_id, product_name: ord.product_name, quantity: ord.quantity }];
-
-          const plannedUpdates = [];
-          for (const line of list) {
-            const qty = Number(line.quantity || 0);
-            if (!qty) continue;
-            const catItem = findCatalogGroup(line.catalog_item_id || line.product_name);
-            if (catItem) {
-              const curStock = Number(catItem.stock || 0);
-              if (qty > curStock) {
-                showAlert("appAlert", "err", `Недостаточно «${catItem.product_name}» на складе (${formatCount(curStock)} шт).`);
-                return;
-              }
-              const nextStock = curStock - qty;
-              const nextClinic = isShopOrder ? Number(catItem.clinic_stock || 0) : Number(catItem.clinic_stock || 0) + qty;
-              plannedUpdates.push({ catItem, nextStock, nextClinic });
-            }
-          }
-
-          for (const upd of plannedUpdates) {
-            await setCatalogGroupField(upd.catItem, "stock", upd.nextStock);
-            if (!isShopOrder) {
-              await setCatalogGroupField(upd.catItem, "clinic_stock", upd.nextClinic);
-            }
-          }
-
-          await recordMovement(
-            isShopOrder ? "Заказ собран" : "Заказ собран → Клиника",
-            ord.quantity,
-            `${ord.summary || ord.product_name || "Заказ"}`
-          );
-        }
-
-        const updatedAt = new Date().toISOString();
-        await sbFetch(`/rest/v1/clinic_orders?id=eq.${encodeURIComponent(orderId)}`, {
-          method: "PATCH",
-          body: { status: nextStatus, updated_at: updatedAt }
-        }).catch(() => {});
-
-        ord.status = nextStatus;
-        ord.updated_at = updatedAt;
-        saveJson(LOCAL_ORDERS_KEY, ordersCache);
-
-        const statusLabel = nextStatus === "assembling" ? "Собирается" : "Собран";
-        showAlert("appAlert", "ok", `Статус заказа: «${statusLabel}».`);
-        await loadAllData();
-      } catch (err) {
-        showAlert("appAlert", "err", "Ошибка обновления заказа: " + (err.message || err));
-      }
-    }
-
     function renderOrders() {
-      const stockWrap = $("stockOrdersWrap");
       const clinicWrap = $("clinicOrdersListWrap");
-
-      if (!ordersCache.length) {
-        stockWrap.innerHTML = '<div class="muted">Заказов пока нет.</div>';
-        clinicWrap.innerHTML = '<div class="muted">Заявок пока нет.</div>';
-        return;
-      }
-
-      stockWrap.innerHTML = ordersCache.map((o) => {
-        const st = o.status || "new";
-        const label = o.summary || `${o.product_name || "Позиция"} — ${formatCount(o.quantity)} шт`;
-        return `<div class="order-card">
-          <div class="between">
-            <div>
-              <b>${escapeHtml(label)}</b>
-              <span class="muted">• ${escapeHtml(formatDateTime(o.created_at))}</span>
-            </div>
-            ${statusBadge(st)}
-          </div>
-          ${o.note ? `<div class="muted" style="margin-top:4px;">${escapeHtml(o.note)}</div>` : ""}
-          <div class="row" style="margin-top:10px;">
-            ${st === "new" ? `<button type="button" class="sm" data-order-id="${escapeHtml(o.id)}" data-next="assembling">Собирается</button>` : ""}
-            ${st !== "assembled" ? `<button type="button" class="sm" data-order-id="${escapeHtml(o.id)}" data-next="assembled">Заказ собран</button>` : ""}
-          </div>
-        </div>`;
-      }).join("");
-
-      stockWrap.querySelectorAll("button[data-order-id]").forEach((btn) => {
-        btn.addEventListener("click", () => setOrderStatus(btn.dataset.orderId, btn.dataset.next));
-      });
-
       const clinicOrders = ordersCache.filter((o) => o.created_by !== "storefront" && o.created_by !== "order_form");
       if (!clinicOrders.length) {
         clinicWrap.innerHTML = '<div class="muted" style="margin-top:10px;">Заявок от клиники пока нет.</div>';
@@ -3192,7 +3049,7 @@
       $("clinicOutItem").innerHTML = clinicOptions;
 
       const rootCatOpts = rootCats.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join("");
-      $("qStockCat").innerHTML = rootCatOpts;
+      $("qSubcatParent").innerHTML = rootCatOpts;
       $("subcatParent").innerHTML = rootCatOpts;
       $("catCategory").innerHTML = rootCatOpts;
       syncSubcategoryDropdown();
